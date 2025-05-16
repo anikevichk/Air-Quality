@@ -1,6 +1,6 @@
 from flask import Flask, render_template, request, redirect, url_for
-from db import session
-from models.sensor import Sensor
+from application.db import session
+from application.models import Sensor
 from datetime import datetime
 
 app = Flask(__name__)
