@@ -52,6 +52,15 @@ def pollutants_add():
     session.commit()
     return redirect(url_for('pollutants_list'))
 
+@app.route('/pollutants/delete/<int:pollutant_id>', methods=['POST'])
+def delete_pollutant(pollutant_id):
+    pollutant = session.query(Pollutant).filter_by(pollutant_id=pollutant_id).first()
+    if pollutant:
+        session.delete(pollutant)
+        session.commit()
+    return redirect(url_for('pollutants_list'))
+
+
 @app.route('/measurements')
 def measurements_list():
     measurements = session.query(Measurement).order_by(Measurement.timestamp.desc()).limit(100).all()

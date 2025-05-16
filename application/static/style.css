@@ -123,3 +123,17 @@ button:hover, .buttons a:hover, .back-link:hover {
   padding: 12px 24px;
   font-size: 16px;
 }
+
+.delete-button {
+  background-color: #e53935;
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  font-size: 14px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.delete-button:hover {
+  background-color: #b71c1c;
+}
