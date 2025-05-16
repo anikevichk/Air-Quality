@@ -2,13 +2,30 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Pollutants</title>
+  <title>List of Pollutants</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script>
+    function toggleForm() {
+      const form = document.getElementById('pollutant-form');
+      form.style.display = (form.style.display === 'none') ? 'block' : 'none';
+    }
+  </script>
 </head>
 <body>
   <div class="container">
-    <h1> List of Pollutants</h1>
-    <a href="{{ url_for('index') }}" class="back-link">← Back to Home</a>
+    <h1>List of Pollutants</h1>
+
+    <div class="buttons">
+        <button onclick="toggleForm()" class="btn">+ Add Pollutant</button>
+    </div>
+    <a href="{{ url_for('dashboard') }}" class="btn back-link">← Back to Dashboard</a>
+    <form id="pollutant-form" action="{{ url_for('pollutants_add') }}" method="post" style="display: none;" class="form">
+      <input type="text" name="name" placeholder="Pollutant name" required>
+      <input type="text" name="unit" placeholder="Measurement unit" required>
+      <input type="text" name="description" placeholder="Description">
+      <button type="submit" class="btn submit">Save</button>
+    </form>
+
     <table>
       <tr>
         <th>ID</th>
@@ -16,12 +33,12 @@
         <th>Unit</th>
         <th>Description</th>
       </tr>
-      {% for p in pollutants %}
+      {% for pollutant in pollutants %}
       <tr>
-        <td>{{ p.pollutant_id }}</td>
-        <td>{{ p.name }}</td>
-        <td>{{ p.unit }}</td>
-        <td>{{ p.description }}</td>
+        <td>{{ pollutant.pollutant_id }}</td>
+        <td>{{ pollutant.name }}</td>
+        <td>{{ pollutant.unit }}</td>
+        <td>{{ pollutant.description or '' }}</td>
       </tr>
       {% endfor %}
     </table>
