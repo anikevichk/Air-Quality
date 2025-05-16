@@ -41,6 +41,17 @@ def pollutants_list():
     pollutants = session.query(Pollutant).order_by(Pollutant.name).all()
     return render_template('pollutants_list.html', pollutants=pollutants)
 
+@app.route('/pollutants/add', methods=['POST'])
+def pollutants_add():
+    name = request.form['name']
+    unit = request.form['unit']
+    description = request.form.get('description')
+
+    new_pollutant = Pollutant(name=name, unit=unit, description=description)
+    session.add(new_pollutant)
+    session.commit()
+    return redirect(url_for('pollutants_list'))
+
 @app.route('/measurements')
 def measurements_list():
     measurements = session.query(Measurement).order_by(Measurement.timestamp.desc()).limit(100).all()
