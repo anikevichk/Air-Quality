@@ -30,11 +30,13 @@ CREATE TABLE pollutants (
 
 CREATE TABLE measurements (
   measurement_id SERIAL      PRIMARY KEY,
-  sensor_id       INT         NOT NULL REFERENCES sensors(sensor_id),
-  pollutant_id    INT         NOT NULL REFERENCES pollutants(pollutant_id),
-  timestamp       TIMESTAMPTZ NOT NULL,
-  value           REAL        NOT NULL
+  sensor_id      INT         NOT NULL REFERENCES sensors(sensor_id),
+  pollutant_id   INT         NOT NULL REFERENCES pollutants(pollutant_id),
+  unit           TEXT,  
+  timestamp      TIMESTAMPTZ NOT NULL,
+  value          REAL        NOT NULL
 );
+
 
 CREATE TABLE weather_conditions (
   weather_id  SERIAL      PRIMARY KEY,
@@ -48,13 +50,14 @@ CREATE TABLE weather_conditions (
 );
 
 CREATE TABLE alerts (
-  alert_id    SERIAL      PRIMARY KEY,
-  sensor_id   INT         NOT NULL REFERENCES sensors(sensor_id),
-  pollutant_id INT        NOT NULL REFERENCES pollutants(pollutant_id),
-  timestamp   TIMESTAMPTZ NOT NULL,
-  value       REAL        NOT NULL,
-  threshold   REAL        NOT NULL,
-  message     TEXT
+  alert_id       SERIAL      PRIMARY KEY,
+  sensor_id      INT         NOT NULL REFERENCES sensors(sensor_id),
+  pollutant_id   INT         NOT NULL REFERENCES pollutants(pollutant_id),
+  pollutant_name TEXT, 
+  timestamp      TIMESTAMPTZ NOT NULL,
+  value          REAL        NOT NULL,
+  threshold      REAL        NOT NULL,
+  message        TEXT
 );
 
 CREATE TABLE locations (
@@ -102,13 +105,14 @@ CREATE TABLE pollutant_thresholds (
 );
 
 CREATE TABLE daily_aggregates (
-  id            SERIAL PRIMARY KEY,
-  sensor_id     INT REFERENCES sensors(sensor_id),
-  pollutant_id  INT REFERENCES pollutants(pollutant_id),
-  date          DATE NOT NULL,
-  avg_value     REAL,
-  max_value     REAL,
-  min_value     REAL
+  id             SERIAL PRIMARY KEY,
+  sensor_id      INT REFERENCES sensors(sensor_id),
+  pollutant_id   INT REFERENCES pollutants(pollutant_id),
+  pollutant_name TEXT,  
+  date           DATE NOT NULL,
+  avg_value      REAL,
+  max_value      REAL,
+  min_value      REAL
 );
 
 CREATE TABLE sensor_groups (
@@ -121,4 +125,3 @@ CREATE TABLE sensor_group_membership (
   group_id  INT NOT NULL REFERENCES sensor_groups(group_id),
   PRIMARY KEY (sensor_id, group_id)
 );
-
