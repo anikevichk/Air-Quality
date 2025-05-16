@@ -1,18 +1,29 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Add a sensor</title>
+  <meta charset="UTF-8">
+  <title>Add Sensor</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-    <h1>Add a sensor</h1>
-    <a href="{{ url_for('sensors_list') }}">Back to the list</a>
-    <form method="POST">
-        <p>Name: <input type="text" name="name" required></p>
-        <p>Latitude (lat): <input type="text" name="lat" required></p>
-        <p>Longitude (lon): <input type="text" name="lon" required></p>
-        <p>Installation date: <input type="date" name="date" required></p>
-        <button type="submit">Save</button>
+  <div class="container">
+    <h1> Add a Sensor</h1>
+    <a href="{{ url_for('sensors_list') }}" class="back-link">← Back to List</a>
+    <form method="post">
+      <label>Name:</label>
+      <input type="text" name="name" required>
+
+      <label>Latitude:</label>
+      <input type="text" name="lat" required>
+
+      <label>Longitude:</label>
+      <input type="text" name="lon" required>
+
+      <label>Installation Date:</label>
+      <input type="date" name="date" required>
+
+      <button type="submit">Save Sensor</button>
     </form>
+  </div>
 </body>
 </html>

@@ -1,14 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Air Quality System</title>
+  <meta charset="UTF-8">
+  <title>Air Quality Monitoring</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-    <h1>Air quality monitoring system</h1>
-    <ul>
-        <li><a href="{{ url_for('sensors_list') }}">List of sensors</a></li>
-        <li><a href="{{ url_for('sensors_add') }}">Add a sensor</a></li>
-    </ul>
+  <div class="container">
+    <h1> Air Quality Monitoring System</h1>
+    <div class="buttons">
+      <a href="{{ url_for('sensors_list') }}"> List of Sensors</a>
+      <a href="{{ url_for('sensors_add') }}"> Add a Sensor</a>
+    </div>
+  </div>
 </body>
 </html>
