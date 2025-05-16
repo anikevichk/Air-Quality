@@ -2,16 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Air Quality Monitoring</title>
+  <title>Welcome | Air Quality</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <div class="container">
-    <h1> Air Quality Monitoring System</h1>
-    <div class="buttons">
-      <a href="{{ url_for('sensors_list') }}"> List of Sensors</a>
-      <a href="{{ url_for('sensors_add') }}"> Add a Sensor</a>
-    </div>
+    <h1>Welcome to Air Quality Monitoring System</h1>
+    <p>Click below to enter the dashboard.</p>
+    <a class="main-button" href="{{ url_for('dashboard') }}">Go to Dashboard</a>
   </div>
 </body>
 </html>
