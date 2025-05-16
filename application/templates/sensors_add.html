@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Add a sensor</title>
+</head>
+<body>
+    <h1>Add a sensor</h1>
+    <a href="{{ url_for('sensors_list') }}">Back to the list</a>
+    <form method="POST">
+        <p>Name: <input type="text" name="name" required></p>
+        <p>Latitude (lat): <input type="text" name="lat" required></p>
+        <p>Longitude (lon): <input type="text" name="lon" required></p>
+        <p>Installation date: <input type="date" name="date" required></p>
+        <button type="submit">Save</button>
+    </form>
+</body>
+</html>
