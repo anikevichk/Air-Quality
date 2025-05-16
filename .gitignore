@@ -1,1 +1,5 @@
 .idea/
+application/db.py
+__pycache__/
+*.pyc
+
