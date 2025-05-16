@@ -27,21 +27,32 @@
     </form>
 
     <table>
-      <tr>
+    <thead>
+        <tr>
         <th>ID</th>
         <th>Name</th>
         <th>Unit</th>
         <th>Description</th>
-      </tr>
-      {% for pollutant in pollutants %}
-      <tr>
+        <th>Action</th> 
+        </tr>
+    </thead>
+    <tbody>
+        {% for pollutant in pollutants %}
+        <tr>
         <td>{{ pollutant.pollutant_id }}</td>
         <td>{{ pollutant.name }}</td>
         <td>{{ pollutant.unit }}</td>
-        <td>{{ pollutant.description or '' }}</td>
-      </tr>
-      {% endfor %}
+        <td>{{ pollutant.description }}</td>
+        <td>
+            <form method="POST" action="{{ url_for('delete_pollutant', pollutant_id=pollutant.pollutant_id) }}" onsubmit="return confirm('Are you sure you want to delete this pollutant?');">
+            <button type="submit" class="delete-button">🗑 Delete</button>
+            </form>
+        </td>
+        </tr>
+        {% endfor %}
+    </tbody>
     </table>
+
   </div>
 </body>
 </html>
