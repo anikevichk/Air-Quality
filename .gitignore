@@ -2,4 +2,8 @@
 application/db.py
 __pycache__/
 *.pyc
+.eslintrc
+.nycrc
+air-quality-monitor/node_modules/
+node_modules/
 
