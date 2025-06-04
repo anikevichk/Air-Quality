@@ -8,9 +8,10 @@ export default function AppRouter() {
     return (
         <Router>
             <Routes>
-                <Route path="/" element={<App />} />
+                <Route path="/" element={<Home />} />
                 <Route path="/home" element={<Home />} />
-                <Route path="/about" element={<About />} />
+                <Route path="/about" element={<App />} />
+                <Route path="/contacts" element={<About />} />
             </Routes>
         </Router>
     );
