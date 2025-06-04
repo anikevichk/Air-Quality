@@ -2,9 +2,13 @@
 import { useState } from "react"
 import { Wind, MapPin, Activity, Menu, X } from "lucide-react"
 import "./index.css"
+import TopBar from "./assets/header.tsx";
+
 
 function App() {
-    const [isMenuOpen, setIsMenuOpen] = useState(false)
+    // const [isMenuOpen, setIsMenuOpen] = useState(false)
+    // const [isLoading, setIsLoading] = useState(false)
+
     const [isLoading, setIsLoading] = useState(false)
 
     const handleGetData = () => {
@@ -15,59 +19,11 @@ function App() {
         }, 1500)
     }
 
+    // @ts-ignore
     return (
         <div className="min-h-screen bg-gradient-to-b from-green-50 to-blue-50">
             {/* Navigation */}
-            <header className="container mx-auto px-4 py-6">
-                <nav className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <Wind className="h-8 w-8 text-green-600" />
-                        <span className="text-xl font-bold text-green-700">Air Quality Monitor</span>
-                    </div>
-
-                    {/* Mobile menu button */}
-                    <button className="md:hidden" onClick={() => setIsMenuOpen(!isMenuOpen)}>
-                        {isMenuOpen ? <X /> : <Menu />}
-                    </button>
-
-                    {/* Desktop navigation */}
-                    <div className="hidden md:flex items-center gap-6">
-                        <a href="home" className="text-gray-600 hover:text-green-700 transition-colors">
-                            Glówna
-                        </a>
-                        <a href="about" className="text-gray-600 hover:text-green-700 transition-colors">
-                            O nas
-                        </a>
-                        <a href="#" className="text-gray-600 hover:text-green-700 transition-colors">
-                            Dane
-                        </a>
-                        <a href="#" className="text-gray-600 hover:text-green-700 transition-colors">
-                            Kontakty
-                        </a>
-                    </div>
-                </nav>
-
-                {/* Mobile menu */}
-                {isMenuOpen && (
-                    <div className="md:hidden mt-4 py-4 border-t border-gray-200">
-                        <div className="flex flex-col gap-4">
-                            <a href="#" className="text-gray-600 hover:text-green-700 transition-colors">
-                                główna
-                            </a>
-                            <a href="#" className="text-gray-600 hover:text-green-700 transition-colors">
-                                o nas
-                            </a>
-                            <a href="#" className="text-gray-600 hover:text-green-700 transition-colors">
-                                Dane
-                            </a>
-                            <a href="#" className="text-gray-600 hover:text-green-700 transition-colors">
-                                Kontakty
-                            </a>
-                        </div>
-                    </div>
-                )}
-            </header>
-
+            <TopBar />
             {/* Hero Section */}
             <section className="container mx-auto px-4 py-16 md:py-24">
                 <div className="grid md:grid-cols-2 gap-12 items-center">
