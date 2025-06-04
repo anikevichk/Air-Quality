@@ -5,6 +5,13 @@ import type React from "react"
 import { useEffect, useState } from "react"
 import { fetchAirQuality } from "../api/homeApi"
 import { Search, MapPin, Wind, Thermometer, Droplets, Sun, Map, ArrowRight, X } from "lucide-react"
+import GMap from "../assets/map"
+import { useJsApiLoader } from "@react-google-maps/api"
+import TopBar from "../assets/header.tsx";
+import.meta.env.VITE_GOOGLE_MAPS_API_KEY
+
+
+
 
 interface AirQualityData {
     aqi: number
@@ -80,10 +87,16 @@ const Home = () => {
         setShowMap(!showMap)
     }
 
+    const { isLoaded } = useJsApiLoader({
+        googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "",
+    });
+
+
     // @ts-ignore
     // @ts-ignore
     return (
         <div className="container mx-auto px-4 py-8">
+            <TopBar />
             {/* Заголовок і пошук */}
             <div className="mb-8">
                 <h1 className="text-4xl font-bold text-green-800 mb-6">Jakość powietrza w Polsce</h1>
@@ -169,16 +182,10 @@ const Home = () => {
                     <div className="bg-white p-6 rounded-xl shadow-sm">
                         {showMap ? (
                             <div className="relative h-full min-h-[300px]">
-                                <div className="absolute inset-0 bg-gray-100 rounded-lg flex items-center justify-center">
-                                    <div className="text-center">
-                                        <Map className="h-16 w-16 text-green-600 mx-auto mb-4 opacity-50" />
-                                        <p className="text-gray-500">Tutaj będzie interaktywna mapa Polski</p>
-                                        <p className="text-sm text-gray-400 mt-2">Funkcja w trakcie implementacji</p>
-                                    </div>
-                                </div>
+                                {isLoaded && <GMap />}
                                 <button
                                     onClick={toggleMap}
-                                    className="absolute top-4 right-4 bg-white p-2 rounded-full shadow-md hover:bg-gray-50"
+                                    className="absolute top-4 right-4 bg-white p-2 w-10 h-10 rounded-full shadow-md hover:bg-gray-50 flex items-center justify-center"
                                 >
                                     <X size={20} />
                                 </button>
@@ -281,13 +288,6 @@ const Home = () => {
                 </div>
             </div>
 
-            {/* Кнопка для переходу до детальної інформації */}
-            <div className="mt-12 text-center">
-                <button className="px-8 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors inline-flex items-center">
-                    Zobacz szczegółowe dane
-                    <ArrowRight className="ml-2" size={20} />
-                </button>
-            </div>
         </div>
     )
 }
