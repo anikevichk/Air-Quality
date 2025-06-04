@@ -5,6 +5,12 @@ import type React from "react"
 import { useEffect, useState } from "react"
 import { fetchAirQuality } from "../api/homeApi"
 import { Search, MapPin, Wind, Thermometer, Droplets, Sun, Map, ArrowRight, X } from "lucide-react"
+import GMap from "../assets/map"
+import { useJsApiLoader } from "@react-google-maps/api"
+import.meta.env.VITE_GOOGLE_MAPS_API_KEY
+
+
+
 
 interface AirQualityData {
     aqi: number
@@ -79,6 +85,11 @@ const Home = () => {
     const toggleMap = () => {
         setShowMap(!showMap)
     }
+
+    const { isLoaded } = useJsApiLoader({
+        googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "",
+    });
+
 
     // @ts-ignore
     // @ts-ignore
@@ -169,13 +180,7 @@ const Home = () => {
                     <div className="bg-white p-6 rounded-xl shadow-sm">
                         {showMap ? (
                             <div className="relative h-full min-h-[300px]">
-                                <div className="absolute inset-0 bg-gray-100 rounded-lg flex items-center justify-center">
-                                    <div className="text-center">
-                                        <Map className="h-16 w-16 text-green-600 mx-auto mb-4 opacity-50" />
-                                        <p className="text-gray-500">Tutaj będzie interaktywna mapa Polski</p>
-                                        <p className="text-sm text-gray-400 mt-2">Funkcja w trakcie implementacji</p>
-                                    </div>
-                                </div>
+                                {isLoaded && <GMap />}
                                 <button
                                     onClick={toggleMap}
                                     className="absolute top-4 right-4 bg-white p-2 rounded-full shadow-md hover:bg-gray-50"
