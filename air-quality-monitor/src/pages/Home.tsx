@@ -7,6 +7,7 @@ import { fetchAirQuality } from "../api/homeApi"
 import { Search, MapPin, Wind, Thermometer, Droplets, Sun, Map, ArrowRight, X } from "lucide-react"
 import GMap from "../assets/map"
 import { useJsApiLoader } from "@react-google-maps/api"
+import TopBar from "../assets/header.tsx";
 import.meta.env.VITE_GOOGLE_MAPS_API_KEY
 
 
@@ -95,6 +96,7 @@ const Home = () => {
     // @ts-ignore
     return (
         <div className="container mx-auto px-4 py-8">
+            <TopBar />
             {/* Заголовок і пошук */}
             <div className="mb-8">
                 <h1 className="text-4xl font-bold text-green-800 mb-6">Jakość powietrza w Polsce</h1>
@@ -183,7 +185,7 @@ const Home = () => {
                                 {isLoaded && <GMap />}
                                 <button
                                     onClick={toggleMap}
-                                    className="absolute top-4 right-4 bg-white p-2 rounded-full shadow-md hover:bg-gray-50"
+                                    className="absolute top-4 right-4 bg-white p-2 w-10 h-10 rounded-full shadow-md hover:bg-gray-50 flex items-center justify-center"
                                 >
                                     <X size={20} />
                                 </button>
@@ -286,13 +288,6 @@ const Home = () => {
                 </div>
             </div>
 
-            {/* Кнопка для переходу до детальної інформації */}
-            <div className="mt-12 text-center">
-                <button className="px-8 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors inline-flex items-center">
-                    Zobacz szczegółowe dane
-                    <ArrowRight className="ml-2" size={20} />
-                </button>
-            </div>
         </div>
     )
 }
