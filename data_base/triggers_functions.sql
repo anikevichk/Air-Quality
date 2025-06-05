@@ -3,22 +3,27 @@ RETURNS trigger AS $$
 DECLARE
     pollutant_name TEXT;
     sensor_info TEXT;
+    city TEXT;
+    street TEXT;
 BEGIN
     SELECT pt.full_name
     INTO pollutant_name
     FROM pollutant_types pt
     WHERE pt.type_id = NEW.pollutant_id;
 
-    SELECT s.info
-    INTO sensor_info
+    SELECT s.info, l.city, l.street
+    INTO sensor_info, city, street
     FROM sensors s
+    JOIN locations l ON s.location_id = l.location_id
     WHERE s.sensor_id = NEW.sensor_id;
 
-    RAISE NOTICE 'Pomiar: %, Sensor info: %', pollutant_name, sensor_info;
+    RAISE NOTICE 'Pomiar: %, Sensor info: %, Miasto: %, Ulica: %',
+                 pollutant_name, sensor_info, city, street;
 
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
+
 
 DROP TRIGGER IF EXISTS trg_measurements_denorm ON measurements;
 
@@ -58,5 +63,30 @@ DROP TRIGGER IF EXISTS trigger_check_pollutant_threshold ON measurements;
 CREATE TRIGGER trigger_check_pollutant_threshold
 AFTER INSERT OR UPDATE ON measurements
 FOR EACH ROW
-EXECUTE FUNCTION check_pollutant_threshold();
+EXECUTE FUNCTION fill_alert_denorm();
+
+CREATE OR REPLACE FUNCTION fill_daily_agg_denorm()
+RETURNS TRIGGER AS $$
+BEGIN
+  SELECT p.name, s.name, l.region
+    INTO NEW.pollutant_name, NEW.sensor_name, NEW.region
+  FROM pollutants p
+  JOIN sensors   s ON s.sensor_id = NEW.sensor_id
+  JOIN locations l ON l.location_id = (
+    SELECT location_id
+      FROM sensor_location_history h
+     WHERE h.sensor_id = NEW.sensor_id
+     ORDER BY from_date DESC
+     LIMIT 1
+  )
+  WHERE p.pollutant_id = NEW.pollutant_id;
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_daily_agg_denorm
+BEFORE INSERT ON daily_aggregates
+FOR EACH ROW
+EXECUTE FUNCTION fill_daily_agg_denorm();
 

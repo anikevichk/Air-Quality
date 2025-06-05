@@ -10,10 +10,12 @@ CREATE TABLE pollutant_types (
 );
 
 CREATE TABLE locations (
-                           location_id SERIAL PRIMARY KEY,
-                           address TEXT NOT NULL,
-                           geom GEOGRAPHY(POINT,4326) NOT NULL
+                                location_id SERIAL PRIMARY KEY,
+                                city TEXT NOT NULL,
+                                street TEXT NOT NULL,
+                                geom GEOGRAPHY(POINT, 4326) NOT NULL
 );
+
 
 CREATE TABLE sensors (
                          sensor_id SERIAL PRIMARY KEY,
