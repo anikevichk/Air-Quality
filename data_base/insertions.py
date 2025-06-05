@@ -1,0 +1,190 @@
+import requests
+import psycopg2
+import json
+
+DB_CONFIG = {
+    'dbname': 'postgres',
+    'user': 'postgres',
+    'password': 'Apopik123',
+    'host': 'localhost',
+    'port': '5432'
+}
+
+def fetch_stations():
+    url = "https://api.gios.gov.pl/pjp-api/rest/station/findAll"
+    response = requests.get(url)
+    return json.loads(response.content.decode('utf-8', errors='replace'))
+
+def fetch_station_sensors(station_id):
+    url = f"https://api.gios.gov.pl/pjp-api/rest/station/sensors/{station_id}"
+    response = requests.get(url)
+    return json.loads(response.content.decode('utf-8', errors='replace'))
+
+def get_or_create_pollutant_type(connection, code, full_name):
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT type_id FROM pollutant_types WHERE code = %s", (code,))
+        result = cursor.fetchone()
+        if result:
+            return result[0]
+        cursor.execute("""
+            INSERT INTO pollutant_types (code, full_name)
+            VALUES (%s, %s)
+            RETURNING type_id
+        """, (code, full_name))
+        return cursor.fetchone()[0]
+
+def get_or_create_location(connection, address, lat, lon):
+    with connection.cursor() as cursor:
+        cursor.execute("""
+            SELECT location_id FROM locations
+            WHERE ST_DWithin(
+                geom::geometry,
+                ST_SetSRID(ST_MakePoint(%s, %s), 4326)::geometry,
+                0.0001
+            )
+        """, (lon, lat))
+        result = cursor.fetchone()
+        if result:
+            return result[0]
+        cursor.execute("""
+            INSERT INTO locations (address, geom)
+            VALUES (%s, ST_SetSRID(ST_MakePoint(%s, %s), 4326))
+            RETURNING location_id
+        """, (address, lon, lat))
+        return cursor.fetchone()[0]
+
+def insert_all_sensors(connection, stations):
+    print(f"Ładowanie {len(stations)} stacji...")
+    count = 0
+    for station in stations:
+        try:
+            station_id = station["id"]
+            station_name = station["stationName"]
+            lat = float(station["gegrLat"])
+            lon = float(station["gegrLon"])
+            city = station.get("city", {}).get("name", "Nieznane")
+            street = station.get("addressStreet") or "Nie podano"
+
+            location_id = get_or_create_location(connection, station_name, lat, lon)
+            sensors = fetch_station_sensors(station_id)
+            if not sensors:
+                print(f"⚠️ Stacja {station_id}: brak czujników")
+                continue
+
+            with connection.cursor() as cursor:
+                for sensor in sensors:
+                    param = sensor.get("param", {})
+                    pollutant_code = param.get("paramCode")
+                    pollutant_name = param.get("paramName")
+                    if not pollutant_code or not pollutant_name:
+                        continue
+
+                    type_id = get_or_create_pollutant_type(connection, pollutant_code, pollutant_name)
+                    sensor_id_external = sensor.get("id")
+                    info = f"Miasto: {city}, Ulica: {street}, sensorId={sensor_id_external}"
+
+                    cursor.execute("""
+                        INSERT INTO sensors (status, info, type_id, location_id)
+                        VALUES (%s, %s, %s, %s)
+                        ON CONFLICT DO NOTHING
+                    """, ('active', info, type_id, location_id))
+                    count += 1
+
+            connection.commit()
+
+        except Exception as e:
+            connection.rollback()
+            print(f"Błąd przy stacji {station.get('id', '?')}: {e}")
+            continue
+
+    print(f"Dodano łącznie {count} czujników")
+
+def fetch_measurements(sensor_external_id):
+    url = f"https://api.gios.gov.pl/pjp-api/rest/data/getData/{sensor_external_id}"
+    response = requests.get(url)
+    if response.status_code == 200:
+        return response.json()
+    return None
+
+def insert_measurements():
+    conn = psycopg2.connect(**DB_CONFIG)
+    cur = conn.cursor()
+
+    cur.execute("""
+        SELECT s.sensor_id, pt.code, s.info
+        FROM sensors s
+        JOIN pollutant_types pt ON s.type_id = pt.type_id
+        WHERE s.info IS NOT NULL
+    """)
+    sensors = cur.fetchall()
+
+    total_inserted = 0
+
+    for sensor_id, code, info in sensors:
+        try:
+            if "sensorId=" not in info:
+                print(f"sensor_id={sensor_id} — brak sensorId w info")
+                continue
+
+            ext_sensor_id = int(info.split("sensorId=")[-1].split(",")[0].strip())
+            print(f"\nsensor_id={sensor_id} → GIOS sensorId={ext_sensor_id}, zanieczyszczenie={code}")
+
+            data = fetch_measurements(ext_sensor_id)
+            if not data:
+                print(f"sensor_id={sensor_id} — brak danych z API")
+                continue
+
+            values = data.get("values", [])
+            print(f"Znaleziono {len(values)} pomiarów")
+
+            inserted = 0
+            unit = data.get("key", "μg/m³")
+
+            for row in values:
+                timestamp = row.get("date")
+                value = row.get("value")
+                if value is None:
+                    continue
+
+                cur.execute("""
+                    INSERT INTO measurements (sensor_id, pollutant_id, unit, timestamp, value)
+                    VALUES (
+                        %s,
+                        (SELECT type_id FROM pollutant_types WHERE code = %s),
+                        %s,
+                        %s,
+                        %s
+                    )
+                    ON CONFLICT DO NOTHING;
+                """, (sensor_id, code, unit, timestamp, value))
+                inserted += 1
+
+            conn.commit()
+            total_inserted += inserted
+            print(f"Wstawiono: {inserted} pomiarów")
+
+        except Exception as e:
+            conn.rollback()
+            print(f"Błąd przy sensor_id={sensor_id}: {e}")
+            continue
+
+    cur.close()
+    conn.close()
+    print(f"\n Łącznie wstawiono {total_inserted} rekordów")
+
+def main():
+    conn = None
+    try:
+        print("Rozpoczęcie ładowania...")
+        stations = fetch_stations()
+        conn = psycopg2.connect(**DB_CONFIG)
+        insert_all_sensors(conn, stations)
+        insert_measurements()
+    except Exception as e:
+        print(f"Błąd: {e}")
+    finally:
+        if conn:
+            conn.close()
+
+if __name__ == "__main__":
+    main()
