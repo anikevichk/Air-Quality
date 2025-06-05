@@ -13,13 +13,22 @@ import { fetchSensorsByCity, fetchCitiesList } from "../api/search";
 
 
 interface SensorData {
-    sensor_id: number;
-    info: string;
+    info: string | null;
     status: string;
     pollutant_type: string;
     city: string;
     street: string;
     coordinates: string;
+
+    no2: number;
+    o3: number;
+    pm10: number;
+    pm25: number;
+    c6h6: number;
+    co: number;
+    so2: number;
+
+    latest_timestamp?: string | null;
 }
 
 interface AirQualityData {
@@ -31,27 +40,36 @@ interface AirQualityData {
     description?: string
 }
 
-const getAqiColor = (aqi: number): string => {
-    if (aqi <= 50) return "text-green-500"
-    if (aqi <= 100) return "text-yellow-500"
-    if (aqi <= 150) return "text-orange-500"
-    if (aqi <= 200) return "text-red-500"
-    if (aqi <= 300) return "text-purple-500"
+const getAqiColor = (aqi: any): string => {
+    if (aqi <= 200) return "text-green-500"
+    if (aqi <= 300) return "text-yellow-500"
+    if (aqi <= 400) return "text-orange-500"
+    if (aqi <= 500) return "text-red-500"
+    if (aqi <= 600) return "text-purple-500"
     return "text-rose-800"
 }
 
-const getAqiDescription = (aqi: number): string => {
-    if (aqi <= 50) return "Dobra"
-    if (aqi <= 100) return "Umiarkowana"
-    if (aqi <= 150) return "Niezdrowa dla wrażliwych osób"
-    if (aqi <= 200) return "Niezdrowa"
-    if (aqi <= 300) return "Bardzo niezdrowa"
+const getPollutantColor = (value: number): string => {
+    // Налаштуйте ці значення відповідно до ваших стандартів
+    if (value <= 200) return "text-green-500";
+    if (value <= 300) return "text-yellow-500";
+    if (value <= 400) return "text-orange-500";
+    if (value <= 500) return "text-red-500";
+    return "text-purple-500";
+};
+
+const getAqiDescription = (aqi: any): string => {
+    if (aqi <= 200) return "Dobra"
+    if (aqi <= 300) return "Umiarkowana"
+    if (aqi <= 400) return "Niezdrowa dla wrażliwych osób"
+    if (aqi <= 500) return "Niezdrowa"
+    if (aqi <= 600) return "Bardzo niezdrowa"
     return "Niebezpieczna"
 }
 
 const Home = () => {
     const [airData, setAirData] = useState<AirQualityData | null>(null)
-    const [searchCity, setSearchCity] = useState("")
+    const [searchCity, setSearchCity] = useState("Warszawa");
     const [isLoading, setIsLoading] = useState(false)
     const [showMap, setShowMap] = useState(false)
     // @ts-ignore
@@ -75,6 +93,45 @@ const Home = () => {
             .catch(console.error)
             .finally(() => setIsLoading(false))
     }, [])
+
+    useEffect(() => {
+        setIsLoading(true);
+
+        // Спочатку завантажуємо дані для Варшави
+        const loadDefaultData = async () => {
+            try {
+                // Завантажуємо дані про якість повітря
+                const airQualityData = await fetchAirQuality();
+                setAirData({
+                    ...airQualityData,
+                    temperature: 22,
+                    humidity: 65,
+                    wind: 12,
+                    description: getAqiDescription(airQualityData.aqi),
+                });
+
+                // Завантажуємо дані датчиків для Варшави
+                const warsawSensors = await fetchSensorsByCity("Warszawa");
+                console.log('Warsaw sensors data:', warsawSensors);
+
+                if (warsawSensors) {
+                    if (Array.isArray(warsawSensors) && warsawSensors.length > 0) {
+                        setSensors(warsawSensors);
+                        const firstSensor = warsawSensors[0];
+                        setSelectedSensor(firstSensor);
+                    } else if (typeof warsawSensors === 'object') {
+                        setSelectedSensor(warsawSensors);
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading default data:', error);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        loadDefaultData();
+    }, []);
 
 
     const toggleMap = () => {
@@ -111,19 +168,31 @@ const Home = () => {
         setIsLoading(true);
         try {
             const sensorsData = await fetchSensorsByCity(searchCity);
-            setSensors(sensorsData);
-            setShowSensors(true);
+            setSelectedSensor(sensorsData);
+            console.log('Received sensor data:', selectedSensor);
 
-            if (sensorsData.length > 0) {
-                setSelectedSensor(sensorsData[0]); // Встановлюємо перший датчик як вибраний
-                setAirData({
-                    aqi: Math.floor(Math.random() * 200) + 20,
-                    city: sensorsData[0].city,
-                    temperature: Math.floor(Math.random() * 15) + 15,
-                    humidity: Math.floor(Math.random() * 30) + 50,
-                    wind: Math.floor(Math.random() * 20) + 5,
-                    description: getAqiDescription(Math.floor(Math.random() * 200) + 20),
-                });
+            if (sensorsData) {
+                // Якщо sensorsData - це масив
+                if (Array.isArray(sensorsData) && sensorsData.length > 0) {
+                    setSensors(sensorsData);
+                    setShowSensors(true);
+
+                    const firstValidSensor = sensorsData.find(s =>
+                        s.NO2 !== undefined || s.O3 !== undefined || s.PM10 !== undefined
+                    ) || sensorsData[0];
+
+                    setSelectedSensor(firstValidSensor);
+                    console.log('Selected sensor:', firstValidSensor);
+
+                    setAirData({
+                        aqi: firstValidSensor.NO2 || Math.floor(Math.random() * 200) + 20,
+                        city: firstValidSensor.city,
+                        temperature: Math.floor(Math.random() * 15) + 15,
+                        humidity: Math.floor(Math.random() * 30) + 50,
+                        wind: Math.floor(Math.random() * 20) + 5,
+                        description: getAqiDescription(firstValidSensor.NO2 || Math.floor(Math.random() * 200) + 20),
+                    });
+                }
             }
         } catch (error) {
             console.error('Search error:', error);
@@ -132,17 +201,10 @@ const Home = () => {
         }
     };
 
-    const handleSelectSensor = (sensor: SensorData) => {
-        setSelectedSensor(sensor);
-        setAirData({
-            aqi: Math.floor(Math.random() * 200) + 20, // Замініть на реальні дані з API
-            city: sensor.city,
-            temperature: Math.floor(Math.random() * 15) + 15,
-            humidity: Math.floor(Math.random() * 30) + 50,
-            wind: Math.floor(Math.random() * 20) + 5,
-            description: getAqiDescription(Math.floor(Math.random() * 200) + 20),
-        });
-    };
+    useEffect(() => {
+        console.log('Selected sensor changed:', selectedSensor);
+    }, [selectedSensor]);
+
 
 // Автодоповнення міст
     const handleCityInputChange = (value: string) => {
@@ -227,45 +289,63 @@ const Home = () => {
                                 </p>
                             </div>
                             <div className="text-right">
-                                <div className={`text-4xl font-bold ${getAqiColor(airData?.aqi || 0)}`}>{airData?.aqi || '--'}</div>
-                                <div className="text-sm text-gray-500">Indeks AQI</div>
+                                <div className={`text-4xl font-bold ${getPollutantColor(selectedSensor?.co || 0)}`}>
+                                    {selectedSensor?.co || '--'} μg/m³
+                                </div>
+                                <div className="text-sm text-gray-500">CO</div>
                             </div>
                         </div>
 
                         <div className="mb-6">
-                            <h3 className={`text-xl font-semibold ${getAqiColor(airData?.aqi || 0)}`}>
-                                {airData?.description || "Brak danych"}
+                            <h3 className={`text-xl font-semibold ${getPollutantColor(selectedSensor?.co || 0)}`}>
+                                {selectedSensor?.co ? getAqiDescription(selectedSensor.co) : "Brak danych"}
                             </h3>
                             <p className="text-gray-600 mt-2">
-                                {airData?.aqi ? (
-                                    airData.aqi <= 100
+                                {selectedSensor?.no2 ? (
+                                    selectedSensor.no2 <= 100
                                         ? "Jakość powietrza jest zadowalająca i nie stanowi zagrożenia dla zdrowia."
                                         : "Jakość powietrza może być niezdrowa dla wrażliwych grup. Ogranicz aktywność na zewnątrz."
                                 ) : "Wybierz czujnik, aby zobaczyć dane."}
                             </p>
                         </div>
 
+                        {/* Додаємо відображення інших показників */}
                         <div className="grid grid-cols-3 gap-4">
                             <div className="bg-gray-50 p-4 rounded-lg">
                                 <div className="flex items-center text-gray-500 mb-2">
-                                    <Thermometer size={18} className="mr-2" />
-                                    <span>Temperatura</span>
+                                    <span>O₃</span>
                                 </div>
-                                <div className="text-xl font-semibold">{airData?.temperature || '--'}°C</div>
+                                <div className="text-xl font-semibold">{selectedSensor?.o3?.toFixed(2) || '--'} μg/m³</div>
                             </div>
                             <div className="bg-gray-50 p-4 rounded-lg">
                                 <div className="flex items-center text-gray-500 mb-2">
-                                    <Droplets size={18} className="mr-2" />
-                                    <span>Wilgotność</span>
+                                    <span>PM10</span>
                                 </div>
-                                <div className="text-xl font-semibold">{airData?.humidity || '--'}%</div>
+                                <div className="text-xl font-semibold">{selectedSensor?.pm10?.toFixed(2) || '--'} μg/m³</div>
                             </div>
                             <div className="bg-gray-50 p-4 rounded-lg">
                                 <div className="flex items-center text-gray-500 mb-2">
-                                    <Wind size={18} className="mr-2" />
-                                    <span>Wiatr</span>
+                                    <span>PM2.5</span>
                                 </div>
-                                <div className="text-xl font-semibold">{airData?.wind || '--'} km/h</div>
+                                <div className="text-xl font-semibold">{selectedSensor?.pm25?.toFixed(2) || '--'} μg/m³</div>
+                            </div>
+                            <div className="bg-gray-50 p-4 rounded-lg">
+                                <div className="flex items-center text-gray-500 mb-2">
+                                    <span>C₆H₆</span>
+                                </div>
+                                <div className="text-xl font-semibold">{selectedSensor?.c6h6?.toFixed(2) || '--'} μg/m³</div>
+                            </div>
+                            <div className="bg-gray-50 p-4 rounded-lg">
+                                <div className="flex items-center text-gray-500 mb-2">
+                                    <span>NO₂</span>
+                                </div>
+                                <div className="text-xl font-semibold">{selectedSensor?.no2?.toFixed(2) || '--'} μg/m³</div>
+                            </div>
+                            <div className="bg-gray-50 p-4 rounded-lg">
+                                <div className="flex items-center text-gray-500 mb-2">
+                                    <span>SO₂</span>
+                                </div>
+                                <div className="text-xl font-semibold">{selectedSensor?.so2?.toFixed(2) || '--'} μg/m³</div>
                             </div>
                         </div>
                     </div>
