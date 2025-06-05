@@ -3,16 +3,18 @@ CREATE EXTENSION IF NOT EXISTS postgis;
 
 CREATE TABLE pollutant_types (
                                  type_id SERIAL PRIMARY KEY,
-                                 code TEXT UNIQUE NOT NULL,         -
+                                 code TEXT UNIQUE NOT NULL,
                                  full_name TEXT,
                                  description TEXT
 );
 
 CREATE TABLE locations (
-                           location_id SERIAL PRIMARY KEY,
-                           address TEXT NOT NULL,
-                           geom GEOGRAPHY(POINT,4326) NOT NULL
+                                location_id SERIAL PRIMARY KEY,
+                                city TEXT NOT NULL,
+                                street TEXT NOT NULL,
+                                geom GEOGRAPHY(POINT, 4326) NOT NULL
 );
+
 
 CREATE TABLE sensors (
                          sensor_id SERIAL PRIMARY KEY,
@@ -63,6 +65,3 @@ CREATE TABLE daily_aggregates (
 CREATE INDEX idx_measurements_timestamp ON measurements (timestamp);
 CREATE INDEX idx_measurements_sensor_id ON measurements (sensor_id);
 CREATE INDEX idx_measurements_pollutant_id ON measurements (pollutant_id);
-
-
-
