@@ -1,18 +1,19 @@
--- Расширение для географии
 CREATE EXTENSION IF NOT EXISTS postgis;
 
 CREATE TABLE pollutant_types (
                                  type_id SERIAL PRIMARY KEY,
-                                 code TEXT UNIQUE NOT NULL,         -
+                                 code TEXT UNIQUE NOT NULL,
                                  full_name TEXT,
                                  description TEXT
 );
 
 CREATE TABLE locations (
-                           location_id SERIAL PRIMARY KEY,
-                           address TEXT NOT NULL,
-                           geom GEOGRAPHY(POINT,4326) NOT NULL
+                                location_id SERIAL PRIMARY KEY,
+                                city TEXT NOT NULL,
+                                street TEXT NOT NULL,
+                                geom GEOGRAPHY(POINT, 4326) NOT NULL
 );
+
 
 CREATE TABLE sensors (
                          sensor_id SERIAL PRIMARY KEY,

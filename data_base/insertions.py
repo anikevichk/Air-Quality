@@ -33,25 +33,27 @@ def get_or_create_pollutant_type(connection, code, full_name):
         """, (code, full_name))
         return cursor.fetchone()[0]
 
-def get_or_create_location(connection, address, lat, lon):
+def get_or_create_location(connection, city, street, lat, lon):
     with connection.cursor() as cursor:
         cursor.execute("""
             SELECT location_id FROM locations
-            WHERE ST_DWithin(
-                geom::geometry,
-                ST_SetSRID(ST_MakePoint(%s, %s), 4326)::geometry,
-                0.0001
-            )
-        """, (lon, lat))
+            WHERE city = %s AND street = %s
+              AND ST_DWithin(
+                    geom::geometry,
+                    ST_SetSRID(ST_MakePoint(%s, %s), 4326)::geometry,
+                    0.0001
+                )
+        """, (city, street, lon, lat))
         result = cursor.fetchone()
         if result:
             return result[0]
         cursor.execute("""
-            INSERT INTO locations (address, geom)
-            VALUES (%s, ST_SetSRID(ST_MakePoint(%s, %s), 4326))
+            INSERT INTO locations (city, street, geom)
+            VALUES (%s, %s, ST_SetSRID(ST_MakePoint(%s, %s), 4326))
             RETURNING location_id
-        """, (address, lon, lat))
+        """, (city, street, lon, lat))
         return cursor.fetchone()[0]
+
 
 def insert_all_sensors(connection, stations):
     print(f"Ładowanie {len(stations)} stacji...")
@@ -65,7 +67,7 @@ def insert_all_sensors(connection, stations):
             city = station.get("city", {}).get("name", "Nieznane")
             street = station.get("addressStreet") or "Nie podano"
 
-            location_id = get_or_create_location(connection, station_name, lat, lon)
+            location_id = get_or_create_location(connection, city, street, lat, lon)
             sensors = fetch_station_sensors(station_id)
             if not sensors:
                 print(f"⚠️ Stacja {station_id}: brak czujników")
@@ -105,6 +107,51 @@ def fetch_measurements(sensor_external_id):
     if response.status_code == 200:
         return response.json()
     return None
+
+def calculate_daily_aggregates():
+    conn = psycopg2.connect(**DB_CONFIG)
+    cur = conn.cursor()
+    cur.execute("SELECT calculate_daily_aggregates()")
+    conn.commit()
+    cur.close()
+    conn.close()
+    print("Agregaty dzienne zostały obliczone.")
+
+def check_threshold_and_insert_alert(cur, sensor_id, pollutant_id, timestamp, value):
+    print(f"[DEBUG] Проверка порога: sensor_id={sensor_id}, pollutant_id={pollutant_id}, "
+          f"timestamp={timestamp}, value={value}")
+
+    try:
+        cur.execute("""
+            SELECT safe_limit, warning_limit, danger_limit
+            FROM pollutant_thresholds
+            WHERE pollutant_id = %s
+        """, (pollutant_id,))
+        result = cur.fetchone()
+
+        if not result:
+            print(f"[⚠️] Нет порогов в pollutant_thresholds для pollutant_id={pollutant_id}")
+            return
+
+        safe_limit, warning_limit, danger_limit = result
+        print(f"[DEBUG] Пороги: safe={safe_limit}, warning={warning_limit}, danger={danger_limit}")
+
+        # Можно выбрать нужный порог — например, danger_limit как основной
+        threshold = danger_limit or warning_limit or safe_limit
+
+        if value > threshold:
+            print(f"[🚨] ALERT: value {value} > threshold {threshold}")
+            cur.execute("""
+                INSERT INTO alerts (sensor_id, pollutant_id, timestamp, value, threshold, message)
+                VALUES (%s, %s, %s, %s, %s, %s)
+            """, (sensor_id, pollutant_id, timestamp, value, threshold,
+                  f"Przekroczono limit ({threshold}) dla czujnika {sensor_id}"))
+        else:
+            print(f"[INFO] Wartość {value} poniżej progu {threshold}")
+
+    except Exception as e:
+        print(f"[❌] Ошибка в check_threshold_and_insert_alert: {e}")
+
 
 def insert_measurements():
     conn = psycopg2.connect(**DB_CONFIG)
@@ -159,6 +206,16 @@ def insert_measurements():
                 """, (sensor_id, code, unit, timestamp, value))
                 inserted += 1
 
+                    # Pobierz pollutant_id do porównania (ten kod)
+                cur.execute("""
+                    SELECT type_id FROM pollutant_types WHERE code = %s
+                """, (code,))
+                pollutant_id = cur.fetchone()[0]
+
+                # Sprawdź próg i ew. wstaw alert
+                check_threshold_and_insert_alert(cur, sensor_id, pollutant_id, timestamp, value)
+
+
             conn.commit()
             total_inserted += inserted
             print(f"Wstawiono: {inserted} pomiarów")
@@ -172,6 +229,20 @@ def insert_measurements():
     conn.close()
     print(f"\n Łącznie wstawiono {total_inserted} rekordów")
 
+def insert_default_thresholds(connection):
+    with connection.cursor() as cursor:
+        cursor.execute("""
+            INSERT INTO pollutant_thresholds (pollutant_id, safe_limit, warning_limit, danger_limit)
+            SELECT pt.type_id, 10, 20, 30
+            FROM pollutant_types pt
+            WHERE pt.type_id NOT IN (
+                SELECT pollutant_id FROM pollutant_thresholds
+            );
+        """)
+        connection.commit()
+        print("✅ Вставлены дефолтные пороги для новых типов загрязнителей.")
+
+
 def main():
     conn = None
     try:
@@ -179,12 +250,16 @@ def main():
         stations = fetch_stations()
         conn = psycopg2.connect(**DB_CONFIG)
         insert_all_sensors(conn, stations)
+        insert_default_thresholds(conn)
         insert_measurements()
+        calculate_daily_aggregates()
+
     except Exception as e:
         print(f"Błąd: {e}")
     finally:
         if conn:
             conn.close()
+
 
 if __name__ == "__main__":
     main()
