@@ -60,10 +60,6 @@ $$ LANGUAGE plpgsql;
 
 DROP TRIGGER IF EXISTS trigger_check_pollutant_threshold ON measurements;
 
-CREATE TRIGGER trigger_check_pollutant_threshold
-AFTER INSERT OR UPDATE ON measurements
-FOR EACH ROW
-EXECUTE FUNCTION fill_alert_denorm();
 
 CREATE OR REPLACE FUNCTION fill_daily_agg_denorm()
 RETURNS TRIGGER AS $$
@@ -89,4 +85,3 @@ CREATE TRIGGER trg_daily_agg_denorm
 BEFORE INSERT ON daily_aggregates
 FOR EACH ROW
 EXECUTE FUNCTION fill_daily_agg_denorm();
-

@@ -229,6 +229,19 @@ def insert_measurements():
     conn.close()
     print(f"\n Łącznie wstawiono {total_inserted} rekordów")
 
+def insert_default_thresholds(connection):
+    with connection.cursor() as cursor:
+        cursor.execute("""
+            INSERT INTO pollutant_thresholds (pollutant_id, safe_limit, warning_limit, danger_limit)
+            SELECT pt.type_id, 10, 20, 30
+            FROM pollutant_types pt
+            WHERE pt.type_id NOT IN (
+                SELECT pollutant_id FROM pollutant_thresholds
+            );
+        """)
+        connection.commit()
+        print("✅ Вставлены дефолтные пороги для новых типов загрязнителей.")
+
 
 def main():
     conn = None
@@ -237,6 +250,7 @@ def main():
         stations = fetch_stations()
         conn = psycopg2.connect(**DB_CONFIG)
         insert_all_sensors(conn, stations)
+        insert_default_thresholds(conn)
         insert_measurements()
         calculate_daily_aggregates()
 
