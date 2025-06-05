@@ -1,9 +1,10 @@
 -- Расширение для географии
+
 CREATE EXTENSION IF NOT EXISTS postgis;
 
 CREATE TABLE pollutant_types (
                                  type_id SERIAL PRIMARY KEY,
-                                 code TEXT UNIQUE NOT NULL,         -
+                                 code TEXT UNIQUE NOT NULL,
                                  full_name TEXT,
                                  description TEXT
 );
@@ -64,5 +65,15 @@ CREATE INDEX idx_measurements_timestamp ON measurements (timestamp);
 CREATE INDEX idx_measurements_sensor_id ON measurements (sensor_id);
 CREATE INDEX idx_measurements_pollutant_id ON measurements (pollutant_id);
 
+INSERT INTO pollutant_thresholds (pollutant_id, safe_limit, warning_limit, danger_limit)
+SELECT
+    pt.type_id,
+    10,   -- safe_limit
+    20,   -- warning_limit
+    30    -- danger_limit
+FROM pollutant_types pt
+WHERE pt.type_id NOT IN (
+    SELECT pollutant_id FROM pollutant_thresholds
+);
 
 
