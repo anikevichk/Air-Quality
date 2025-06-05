@@ -5,6 +5,9 @@
     "rootDir": "./",
     "outDir": "./dist",
     "esModuleInterop": true,
+    "moduleResolution": "node",
+    "resolveJsonModule": true,
+    "types": ["node", "express"],
     "strict": true
   }
 }
