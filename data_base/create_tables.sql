@@ -65,5 +65,13 @@ CREATE INDEX idx_measurements_timestamp ON measurements (timestamp);
 CREATE INDEX idx_measurements_sensor_id ON measurements (sensor_id);
 CREATE INDEX idx_measurements_pollutant_id ON measurements (pollutant_id);
 
-
+TRUNCATE TABLE
+    daily_aggregates,
+    alerts,
+    measurements,
+    sensors,
+    locations,
+    pollutant_thresholds,
+    pollutant_types
+CASCADE;
 

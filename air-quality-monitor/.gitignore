@@ -7,18 +7,33 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
+# Node.js
+node_modules/
+**/node_modules/
+dist/
+dist-ssr/
+
+# Python
+__pycache__/
+*.pyc
+application/db.py
+
+# Environment
+.env.local
 *.local
 
-# Editor directories and files
-.vscode/*
+# Editor config files
+.vscode/
 !.vscode/extensions.json
-.idea
+.idea/
 .DS_Store
+
+# Windows / JetBrains
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+
+# Lock & config files (если у тебя нет npm в корне — можно убрать)
+package-lock.json
