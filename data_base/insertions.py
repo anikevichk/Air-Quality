@@ -33,25 +33,27 @@ def get_or_create_pollutant_type(connection, code, full_name):
         """, (code, full_name))
         return cursor.fetchone()[0]
 
-def get_or_create_location(connection, address, lat, lon):
+def get_or_create_location(connection, city, street, lat, lon):
     with connection.cursor() as cursor:
         cursor.execute("""
             SELECT location_id FROM locations
-            WHERE ST_DWithin(
-                geom::geometry,
-                ST_SetSRID(ST_MakePoint(%s, %s), 4326)::geometry,
-                0.0001
-            )
-        """, (lon, lat))
+            WHERE city = %s AND street = %s
+              AND ST_DWithin(
+                    geom::geometry,
+                    ST_SetSRID(ST_MakePoint(%s, %s), 4326)::geometry,
+                    0.0001
+                )
+        """, (city, street, lon, lat))
         result = cursor.fetchone()
         if result:
             return result[0]
         cursor.execute("""
-            INSERT INTO locations (address, geom)
-            VALUES (%s, ST_SetSRID(ST_MakePoint(%s, %s), 4326))
+            INSERT INTO locations (city, street, geom)
+            VALUES (%s, %s, ST_SetSRID(ST_MakePoint(%s, %s), 4326))
             RETURNING location_id
-        """, (address, lon, lat))
+        """, (city, street, lon, lat))
         return cursor.fetchone()[0]
+
 
 def insert_all_sensors(connection, stations):
     print(f"Ładowanie {len(stations)} stacji...")
@@ -65,7 +67,7 @@ def insert_all_sensors(connection, stations):
             city = station.get("city", {}).get("name", "Nieznane")
             street = station.get("addressStreet") or "Nie podano"
 
-            location_id = get_or_create_location(connection, station_name, lat, lon)
+            location_id = get_or_create_location(connection, city, street, lat, lon)
             sensors = fetch_station_sensors(station_id)
             if not sensors:
                 print(f"⚠️ Stacja {station_id}: brak czujników")

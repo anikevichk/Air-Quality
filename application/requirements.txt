@@ -1,4 +1,0 @@
-Flask
-SQLAlchemy
-psycopg2-binary
-GeoAlchemy2
