@@ -1,10 +1,14 @@
 import requests
 import psycopg2
 import json
-from dotenv import load_dotenv
 import os
+from dotenv import load_dotenv
+from pathlib import Path
 
-load_dotenv('.env.local')
+
+env_path = Path(__file__).resolve().parents[1] / "src" / ".env.local"
+load_dotenv(dotenv_path=env_path)
+
 
 DB_CONFIG = {
     'dbname': os.getenv('DB_NAME'),
