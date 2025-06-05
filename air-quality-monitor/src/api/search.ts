@@ -7,7 +7,8 @@ export const fetchSensorsByCity = async (city: string) => {
         const response = await axios.get(`${API_BASE_URL}/sensors/by-city`, {
             params: { city }
         });
-        return response.data;
+        console.log(response.data[0]);
+        return response.data[0];
     } catch (error) {
         console.error("Error fetching sensors by city:", error);
         throw error;
