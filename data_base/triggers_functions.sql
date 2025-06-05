@@ -85,3 +85,30 @@ CREATE TRIGGER trg_daily_agg_denorm
 BEFORE INSERT ON daily_aggregates
 FOR EACH ROW
 EXECUTE FUNCTION fill_daily_agg_denorm();
+
+CREATE UNIQUE INDEX idx_daily_aggregates_unique
+ON daily_aggregates(sensor_id, pollutant_id, date);
+
+
+CREATE OR REPLACE FUNCTION calculate_daily_aggregates()
+RETURNS void AS $$
+BEGIN
+    INSERT INTO daily_aggregates (sensor_id, pollutant_id, date, avg_value, max_value, min_value)
+    SELECT
+        m.sensor_id,
+        m.pollutant_id,
+        date_trunc('day', m.timestamp)::date AS date,
+        AVG(m.value),
+        MAX(m.value),
+        MIN(m.value)
+    FROM measurements m
+    GROUP BY m.sensor_id, m.pollutant_id, date_trunc('day', m.timestamp)::date
+    ON CONFLICT (sensor_id, pollutant_id, date)
+    DO UPDATE
+    SET
+        avg_value = EXCLUDED.avg_value,
+        max_value = EXCLUDED.max_value,
+        min_value = EXCLUDED.min_value;
+END;
+$$ LANGUAGE plpgsql;
+
