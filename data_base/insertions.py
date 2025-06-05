@@ -3,9 +3,9 @@ import psycopg2
 import json
 
 DB_CONFIG = {
-    'dbname': 'postgres',
-    'user': 'postgres',
-    'password': 'Apopik123',
+    'dbname': 'air_quality',
+    'user': 'mivashch',
+    'password': 'Athlone360',
     'host': 'localhost',
     'port': '5432'
 }

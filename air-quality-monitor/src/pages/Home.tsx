@@ -4,14 +4,23 @@ import type React from "react"
 
 import { useEffect, useState } from "react"
 import { fetchAirQuality } from "../api/homeApi"
-import { Search, MapPin, Wind, Thermometer, Droplets, Sun, Map, ArrowRight, X } from "lucide-react"
+import { Search, MapPin, Wind, Thermometer, Droplets, Sun, Map, X } from "lucide-react"
 import GMap from "../assets/map"
 import { useJsApiLoader } from "@react-google-maps/api"
 import TopBar from "../assets/header.tsx";
 import.meta.env.VITE_GOOGLE_MAPS_API_KEY
+import { fetchSensorsByCity, fetchCitiesList } from "../api/search";
 
 
-
+interface SensorData {
+    sensor_id: number;
+    info: string;
+    status: string;
+    pollutant_type: string;
+    city: string;
+    street: string;
+    coordinates: string;
+}
 
 interface AirQualityData {
     aqi: number
@@ -45,6 +54,10 @@ const Home = () => {
     const [searchCity, setSearchCity] = useState("")
     const [isLoading, setIsLoading] = useState(false)
     const [showMap, setShowMap] = useState(false)
+    // @ts-ignore
+    const [showSensors, setShowSensors] = useState(false);
+    const [selectedSensor, setSelectedSensor] = useState<SensorData | null>(null);
+
 
     useEffect(() => {
         setIsLoading(true)
@@ -63,25 +76,6 @@ const Home = () => {
             .finally(() => setIsLoading(false))
     }, [])
 
-    const handleSearch = (e: React.FormEvent) => {
-        e.preventDefault()
-        if (!searchCity.trim()) return
-
-        setIsLoading(true)
-        // Тут можна додати логіку для пошуку за містом
-        // Для прикладу просто імітуємо затримку
-        setTimeout(() => {
-            setAirData({
-                aqi: Math.floor(Math.random() * 200) + 20,
-                city: searchCity,
-                temperature: Math.floor(Math.random() * 15) + 15,
-                humidity: Math.floor(Math.random() * 30) + 50,
-                wind: Math.floor(Math.random() * 20) + 5,
-                description: "Umiarkowana",
-            })
-            setIsLoading(false)
-        }, 1000)
-    }
 
     const toggleMap = () => {
         setShowMap(!showMap)
@@ -90,6 +84,79 @@ const Home = () => {
     const { isLoaded } = useJsApiLoader({
         googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "",
     });
+
+    // Додаємо імпорт
+
+// В компоненті Home:
+    // @ts-ignore
+    const [sensors, setSensors] = useState<SensorData[]>([]);
+    const [cities, setCities] = useState<string[]>([]);
+    const [suggestions, setSuggestions] = useState<string[]>([]);
+
+// Отримуємо список міст при завантаженні
+    useEffect(() => {
+        fetchCitiesList().then(data => {
+            // Явно типізуємо дані як масив рядків
+            const cityData = data as string[];
+            const uniqueCities = [...new Set(cityData)];
+            setCities(uniqueCities);
+        });
+    }, []);
+
+// Обробник пошуку
+    const handleSearch = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!searchCity.trim()) return;
+
+        setIsLoading(true);
+        try {
+            const sensorsData = await fetchSensorsByCity(searchCity);
+            setSensors(sensorsData);
+            setShowSensors(true);
+
+            if (sensorsData.length > 0) {
+                setSelectedSensor(sensorsData[0]); // Встановлюємо перший датчик як вибраний
+                setAirData({
+                    aqi: Math.floor(Math.random() * 200) + 20,
+                    city: sensorsData[0].city,
+                    temperature: Math.floor(Math.random() * 15) + 15,
+                    humidity: Math.floor(Math.random() * 30) + 50,
+                    wind: Math.floor(Math.random() * 20) + 5,
+                    description: getAqiDescription(Math.floor(Math.random() * 200) + 20),
+                });
+            }
+        } catch (error) {
+            console.error('Search error:', error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleSelectSensor = (sensor: SensorData) => {
+        setSelectedSensor(sensor);
+        setAirData({
+            aqi: Math.floor(Math.random() * 200) + 20, // Замініть на реальні дані з API
+            city: sensor.city,
+            temperature: Math.floor(Math.random() * 15) + 15,
+            humidity: Math.floor(Math.random() * 30) + 50,
+            wind: Math.floor(Math.random() * 20) + 5,
+            description: getAqiDescription(Math.floor(Math.random() * 200) + 20),
+        });
+    };
+
+// Автодоповнення міст
+    const handleCityInputChange = (value: string) => {
+        setSearchCity(value);
+        if (value.length > 2) {
+            setSuggestions(
+                cities.filter(city =>
+                    city.toLowerCase().includes(value.toLowerCase())
+                ).slice(0, 5)
+            );
+        } else {
+            setSuggestions([]);
+        }
+    };
 
 
     // @ts-ignore
@@ -101,16 +168,32 @@ const Home = () => {
             <div className="mb-8">
                 <h1 className="text-4xl font-bold text-green-800 mb-6">Jakość powietrza w Polsce</h1>
 
-                <form onSubmit={handleSearch} className="flex gap-20">
+                <form onSubmit={handleSearch} className="flex gap-20 relative">
                     <div className="relative flex-1">
                         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
                         <input
                             type="text"
                             placeholder="Wyszukaj miasto..."
                             value={searchCity}
-                            onChange={(e) => setSearchCity(e.target.value)}
+                            onChange={(e) => handleCityInputChange(e.target.value)}
                             className="w-full pl-10 pr-4 py-3 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
                         />
+                        {suggestions.length > 0 && (
+                            <ul className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg">
+                                {suggestions.map((suggestion, index) => (
+                                    <li
+                                        key={index}
+                                        className="px-4 py-2 hover:bg-gray-100 cursor-pointer"
+                                        onClick={() => {
+                                            setSearchCity(suggestion);
+                                            setSuggestions([]);
+                                        }}
+                                    >
+                                        {suggestion}
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                     </div>
                     <button
                         type="submit"
@@ -135,22 +218,30 @@ const Home = () => {
                             <div>
                                 <div className="flex items-center">
                                     <MapPin className="text-green-600 mr-2" size={24} />
-                                    <h2 className="text-2xl font-semibold">{airData.city || "Warszawa"}</h2>
+                                    <h2 className="text-2xl font-semibold">
+                                        {selectedSensor ? `${selectedSensor.city}, ${selectedSensor.street}` : airData?.city || "Warszawa"}
+                                    </h2>
                                 </div>
-                                <p className="text-gray-500 mt-1">Aktualne dane o jakości powietrza</p>
+                                <p className="text-gray-500 mt-1">
+                                    {selectedSensor ? `Dane z czujnika: ${selectedSensor.pollutant_type}` : "Aktualne dane o jakości powietrza"}
+                                </p>
                             </div>
                             <div className="text-right">
-                                <div className={`text-4xl font-bold ${getAqiColor(airData.aqi)}`}>{airData.aqi}</div>
+                                <div className={`text-4xl font-bold ${getAqiColor(airData?.aqi || 0)}`}>{airData?.aqi || '--'}</div>
                                 <div className="text-sm text-gray-500">Indeks AQI</div>
                             </div>
                         </div>
 
                         <div className="mb-6">
-                            <h3 className={`text-xl font-semibold ${getAqiColor(airData.aqi)}`}>{airData.description}</h3>
+                            <h3 className={`text-xl font-semibold ${getAqiColor(airData?.aqi || 0)}`}>
+                                {airData?.description || "Brak danych"}
+                            </h3>
                             <p className="text-gray-600 mt-2">
-                                {airData.aqi <= 100
-                                    ? "Jakość powietrza jest zadowalająca i nie stanowi zagrożenia dla zdrowia."
-                                    : "Jakość powietrza może być niezdrowa dla wrażliwych grup. Ogranicz aktywność na zewnątrz."}
+                                {airData?.aqi ? (
+                                    airData.aqi <= 100
+                                        ? "Jakość powietrza jest zadowalająca i nie stanowi zagrożenia dla zdrowia."
+                                        : "Jakość powietrza może być niezdrowa dla wrażliwych grup. Ogranicz aktywność na zewnątrz."
+                                ) : "Wybierz czujnik, aby zobaczyć dane."}
                             </p>
                         </div>
 
@@ -160,25 +251,24 @@ const Home = () => {
                                     <Thermometer size={18} className="mr-2" />
                                     <span>Temperatura</span>
                                 </div>
-                                <div className="text-xl font-semibold">{airData.temperature}°C</div>
+                                <div className="text-xl font-semibold">{airData?.temperature || '--'}°C</div>
                             </div>
                             <div className="bg-gray-50 p-4 rounded-lg">
                                 <div className="flex items-center text-gray-500 mb-2">
                                     <Droplets size={18} className="mr-2" />
                                     <span>Wilgotność</span>
                                 </div>
-                                <div className="text-xl font-semibold">{airData.humidity}%</div>
+                                <div className="text-xl font-semibold">{airData?.humidity || '--'}%</div>
                             </div>
                             <div className="bg-gray-50 p-4 rounded-lg">
                                 <div className="flex items-center text-gray-500 mb-2">
                                     <Wind size={18} className="mr-2" />
                                     <span>Wiatr</span>
                                 </div>
-                                <div className="text-xl font-semibold">{airData.wind} km/h</div>
+                                <div className="text-xl font-semibold">{airData?.wind || '--'} km/h</div>
                             </div>
                         </div>
                     </div>
-
                     <div className="bg-white p-6 rounded-xl shadow-sm">
                         {showMap ? (
                             <div className="relative h-full min-h-[300px]">
