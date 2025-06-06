@@ -1,3 +1,4 @@
+CREATE EXTENSION IF NOT EXISTS unaccent;
 CREATE OR REPLACE FUNCTION fill_measurement_denorm()
 RETURNS trigger AS $$
 DECLARE

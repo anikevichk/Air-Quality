@@ -10,6 +10,8 @@ import TopBar from "../assets/header.tsx";
 // eslint-disable-next-line @typescript-eslint/no-unused-expressions
 import.meta.env.VITE_GOOGLE_MAPS_API_KEY
 import { fetchSensorsByCity, fetchCitiesList } from "../api/search";
+import {fetchAlertsByCity} from "../api/alerts";
+import { ChevronDown } from 'lucide-react';
 
 
 interface SensorData {
@@ -31,6 +33,18 @@ interface SensorData {
     latest_timestamp?: string | null;
 }
 
+interface Alert {
+    alert_id: number;
+    sensor_id: number;
+    pollutant_id: number;
+    timestamp: string;
+    value: number;
+    threshold: number;
+    message: string;
+    pollutant_name: string;
+    pollutant_code: string;
+}
+
 const getPollutantColor = (value: number): string => {
     if (value <= 200) return "text-green-500";
     if (value <= 300) return "text-yellow-500";
@@ -39,12 +53,12 @@ const getPollutantColor = (value: number): string => {
     return "text-purple-500";
 };
 
-const getAqiDescription = (aqi: number | null): string => {
-    if (aqi <= 200) return "Dobra"
-    if (aqi <= 300) return "Umiarkowana"
-    if (aqi <= 400) return "Niezdrowa dla wrażliwych osób"
-    if (aqi <= 500) return "Niezdrowa"
-    if (aqi <= 600) return "Bardzo niezdrowa"
+const getAqiDescription = (CO: number): string => {
+    if (CO <= 200) return "Dobra"
+    if (CO <= 300) return "Umiarkowana"
+    if (CO <= 400) return "Niezdrowa dla wrażliwych osób"
+    if (CO <= 500) return "Niezdrowa"
+    if (CO <= 600) return "Bardzo niezdrowa"
     return "Niebezpieczna"
 }
 
@@ -56,6 +70,9 @@ const Home = () => {
     const [staticWarsawData, setStaticWarsawData] = useState<SensorData | null>(null);
     const [cities, setCities] = useState<string[]>([]);
     const [suggestions, setSuggestions] = useState<string[]>([]);
+    const [latestAlerts, setLatestAlerts] = useState<Record<string, Alert>>({});
+    const [isAlertsExpanded, setIsAlertsExpanded] = useState(false);
+
 
 
 
@@ -90,6 +107,33 @@ const Home = () => {
         loadDefaultData();
     }, []);
 
+
+    useEffect(() => {
+        const fetchAlerts = async () => {
+            if (!selectedSensor?.city) return;
+
+            try {
+                const alerts = await fetchAlertsByCity(selectedSensor.city);
+
+                // Групуємо попередження за типом забруднення
+                const alertsByPollutant = alerts.reduce((acc: Record<string, Alert>, alert: Alert) => {
+                    // Беремо останнє попередження для кожного типу
+                    if (!acc[alert.pollutant_code] ||
+                        new Date(alert.timestamp) > new Date(acc[alert.pollutant_code].timestamp)) {
+                        acc[alert.pollutant_code] = alert;
+                    }
+                    return acc;
+                }, {});
+
+                setLatestAlerts(alertsByPollutant);
+            } catch (error) {
+                console.error("Failed to fetch alerts:", error);
+                setLatestAlerts({});
+            }
+        };
+
+        fetchAlerts();
+    }, [selectedSensor?.city]);
 
     const toggleMap = () => {
         setShowMap(!showMap)
@@ -214,7 +258,7 @@ const Home = () => {
                                 <div className="flex items-center">
                                     <MapPin className="text-green-600 mr-2" size={24} />
                                     <h2 className="text-2xl font-semibold">
-                                        {selectedSensor ? `${selectedSensor.city}, ${selectedSensor.street}` : selectedSensor?.city || "Warszawa"}
+                                        {selectedSensor ? `${selectedSensor.city}, ${selectedSensor.street}` : "Warszawa"}
                                     </h2>
                                 </div>
                                 <p className="text-gray-500 mt-1">
@@ -280,6 +324,59 @@ const Home = () => {
                                 </div>
                                 <div className="text-xl font-semibold">{selectedSensor?.so2?.toFixed(2) || '--'} μg/m³</div>
                             </div>
+                        </div>
+                        <div className="mt-6 border-t pt-4">
+                            <div
+                                className="flex items-center justify-between cursor-pointer"
+                                onClick={() => setIsAlertsExpanded(!isAlertsExpanded)}
+                            >
+                                <h4 className="text-lg font-semibold flex items-center">
+                                  <span className={`inline-block w-3 h-3 rounded-full mr-2 ${
+                                      Object.keys(latestAlerts).length > 0 ? 'bg-red-500' : 'bg-green-500'
+                                  }`}></span>
+                                    Ostrzeżenia jakości powietrza
+                                </h4>
+                                <ChevronDown
+                                    className={`h-5 w-5 text-gray-500 transition-transform duration-200 ${
+                                        isAlertsExpanded ? 'transform rotate-180' : ''
+                                    }`}
+                                />
+                            </div>
+
+                            {isAlertsExpanded && (
+                                <div className="mt-3">
+                                    {Object.keys(latestAlerts).length > 0 ? (
+                                        <div className="space-y-3">
+                                            {Object.values(latestAlerts).map(alert => (
+                                                <div key={alert.alert_id} className="bg-red-50 p-4 rounded-lg">
+                                                    <div className="flex justify-between items-start">
+                                                        <div>
+                                                            <p className="font-medium text-red-700">
+                                                                {alert.pollutant_name} ({alert.pollutant_code})
+                                                            </p>
+                                                            <p className="text-sm text-gray-600">
+                                                                {new Date(alert.timestamp).toLocaleString('pl-PL')}
+                                                            </p>
+                                                        </div>
+                                                        <span className="bg-red-100 text-red-800 px-2 py-1 rounded text-sm">
+                                                          {alert.value.toFixed(2)} μg/m³
+                                                        </span>
+                                                    </div>
+                                                    <p className="mt-2 text-red-800">{alert.message}</p>
+                                                    <p className="text-sm mt-1">
+                                                        Próg: {alert.threshold.toFixed(2)} μg/m³
+                                                    </p>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div className="bg-green-50 p-4 rounded-lg text-center">
+                                            <p className="text-green-700">Nie wykryto żadnych ostrzeżeń</p>
+                                            <p className="text-sm text-gray-600 mt-1">Poziom zanieczyszczeń w normie</p>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     </div>
                     <div className="bg-white p-6 rounded-xl shadow-sm">

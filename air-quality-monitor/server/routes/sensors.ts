@@ -1,15 +1,10 @@
 import { Router, type Request, type Response } from 'express';
-import { Pool } from 'pg';
+import { getPool } from '../db';
+
 
 const router = Router();
+const pool = getPool();
 
-const pool = new Pool({
-    user: 'mivashch',
-    host: 'localhost',
-    database: 'air_quality',
-    password: 'Athlone360',
-    port: 5432,
-});
 
 interface Sensor {
     info: string | null;
