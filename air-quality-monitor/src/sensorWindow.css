@@ -66,6 +66,9 @@
 .yellow { background-color: #ffcc00; }
 .orange { background-color: #ff6600; }
 .red { background-color: #ff0000; }
+.darkred {
+    background-color: #990000;
+}
 
 .pollutant-row {
     display: flex;

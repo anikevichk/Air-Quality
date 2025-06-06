@@ -129,7 +129,8 @@ def check_threshold_and_insert_alert(cur, sensor_id, pollutant_id, timestamp, va
 
     try:
         cur.execute("""
-            SELECT safe_limit, warning_limit, danger_limit
+            SELECT good_limit, moderate_limit, unhealthy_sensitive_limit,
+                   unhealthy_limit, hazardous_limit
             FROM pollutant_thresholds
             WHERE pollutant_id = %s
         """, (pollutant_id,))
@@ -139,24 +140,46 @@ def check_threshold_and_insert_alert(cur, sensor_id, pollutant_id, timestamp, va
             print(f"Brak progów dla pollutant_id={pollutant_id}")
             return
 
-        safe_limit, warning_limit, danger_limit = result
-        print(f"[DEBUG] Пороги: safe={safe_limit}, warning={warning_limit}, danger={danger_limit}")
+        good, moderate, sens, unhealthy, hazardous = result
+        print(f"[DEBUG] Progi: good={good}, moderate={moderate}, sensitive={sens}, "
+              f"unhealthy={unhealthy}, hazardous={hazardous}")
 
-        # Можно выбрать нужный порог — например, danger_limit как основной
-        threshold = danger_limit or warning_limit or safe_limit
+        if value <= good:
+            return  # всё в норме
 
-        if value > threshold:
-            print(f"ALERT: wartość {value}> threshold {threshold}")
-            cur.execute("""
-                INSERT INTO alerts (sensor_id, pollutant_id, timestamp, value, threshold, message)
-                VALUES (%s, %s, %s, %s, %s, %s)
-            """, (sensor_id, pollutant_id, timestamp, value, threshold,
-                  f"Przekroczono limit ({threshold}) dla czujnika {sensor_id}"))
+        if value <= moderate:
+            level = "Moderate"
+            threshold = moderate
+        elif value <= sens:
+            level = "Unhealthy for Sensitive Groups"
+            threshold = sens
+        elif value <= unhealthy:
+            level = "Unhealthy"
+            threshold = unhealthy
+        elif value <= hazardous:
+            level = "Very Unhealthy"
+            threshold = hazardous
         else:
-            print(f"[INFO] Wartość {value} poniżej progu {threshold}")
+            level = "Hazardous"
+            threshold = value  # превышено сверх всех лимитов
+
+        cur.execute("""
+            INSERT INTO alerts (sensor_id, pollutant_id, timestamp, value, threshold, message)
+            VALUES (%s, %s, %s, %s, %s, %s)
+        """, (
+            sensor_id,
+            pollutant_id,
+            timestamp,
+            value,
+            threshold,
+            f"Exceeded {level} threshold ({threshold}) at sensor {sensor_id}"
+        ))
+
+        print(f"[ALERT] {level}: value={value}, threshold={threshold}")
 
     except Exception as e:
         print(f"Błąd w check_threshold_and_insert_alert: {e}")
+
 
 
 def insert_measurements():
@@ -235,27 +258,32 @@ def insert_measurements():
 
 def insert_default_thresholds(connection):
     thresholds = {
-        "NO2": (40, 100, 150),
-        "O3": (100, 180, 240),
-        "PM10": (20, 50, 80),
-        "PM2.5": (10, 25, 35),
-        "C6H6": (5, 10, 15),
-        "CO": (5000, 10000, 15000),
-        "SO2": (100, 350, 500),
+        "NO2": (40, 100, 150, 230, 400),
+        "O3": (70, 120, 150, 180, 240),
+        "PM10": (20, 50, 80, 110, 150),
+        "PM2.5": (13, 35, 55, 75, 110),
+        "C6H6": (5, 10, 15, 20, 30),
+        "CO": (5, 10, 15, 20, 30),
+        "SO2": (50, 100, 200, 350, 500),
     }
 
     with connection.cursor() as cursor:
-        for code, (safe, warning, danger) in thresholds.items():
+        for code, (good, moderate, sens, unhealthy, very_unhealthy) in thresholds.items():
             cursor.execute("""
-                           INSERT INTO pollutant_thresholds (pollutant_id, safe_limit, warning_limit, danger_limit)
-                           SELECT pt.type_id, %s, %s, %s
-                           FROM pollutant_types pt
-                           WHERE pt.code = %s
-                             AND pt.type_id NOT IN (SELECT pollutant_id FROM pollutant_thresholds)
-                           """, (safe, warning, danger, code))
+                INSERT INTO pollutant_thresholds (
+                    pollutant_id, good_limit, moderate_limit, unhealthy_sensitive_limit, unhealthy_limit, hazardous_limit
+                )
+                SELECT pt.type_id, %s, %s, %s, %s, %s
+                FROM pollutant_types pt
+                WHERE pt.code = %s
+                  AND pt.type_id NOT IN (
+                      SELECT pollutant_id FROM pollutant_thresholds
+                  )
+            """, (good, moderate, sens, unhealthy, very_unhealthy, code))
 
     connection.commit()
     print("Wstawiono progi dla typów zanieczyszczeń")
+
 
 
 def main():
