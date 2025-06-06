@@ -54,15 +54,19 @@ const SensorModal = ({ marker, onClose }: Props) => {
             })
     }, [marker.sensor_id])
 
-    const chartData = measurements.map((m) => ({
-        timestamp: new Date(m.timestamp).toLocaleString("pl-PL", {
-            day: "2-digit",
-            month: "2-digit",
-            hour: "2-digit",
-            minute: "2-digit"
-        }),
-        value: m.value
-    }))
+    const chartData = measurements
+        .slice()
+        .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())
+        .map((m) => ({
+            timestamp: new Date(m.timestamp).toLocaleString("pl-PL", {
+                day: "2-digit",
+                month: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit"
+            }),
+            value: m.value
+        }))
+
 
     return (
         <div className="modal-overlay">
