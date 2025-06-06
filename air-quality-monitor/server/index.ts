@@ -3,8 +3,9 @@ import cors from "cors";
 import airRoutes from "./routes/air";
 import teamRoutes from "./routes/about";
 import sensorsRoutes from "./routes/sensors";
-import locationsRoutes from "./routes/locations"
-import measurementsRouter from "./routes/measurements"
+import locationsRoutes from "./routes/locations";
+import measurementsRouter from "./routes/measurements";
+import alertsRoutes from './routes/alerts';
 
 const app = express();
 const PORT = 3001;
@@ -17,6 +18,8 @@ app.use("/team", teamRoutes);
 app.use("/sensors", sensorsRoutes);
 app.use("/locations", locationsRoutes)
 app.use("/measurements", measurementsRouter)
+app.use("/alerts", alertsRoutes);
+
 
 app.listen(PORT, () => {
     console.log(`🚀 Server running on http://localhost:${PORT}`);
