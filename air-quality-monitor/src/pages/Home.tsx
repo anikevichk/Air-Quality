@@ -214,7 +214,7 @@ const Home = () => {
                                 <div className="flex items-center">
                                     <MapPin className="text-green-600 mr-2" size={24} />
                                     <h2 className="text-2xl font-semibold">
-                                        {selectedSensor ? `${selectedSensor.city}, ${selectedSensor.street}` : airData?.city || "Warszawa"}
+                                        {selectedSensor ? `${selectedSensor.city}, ${selectedSensor.street}` : selectedSensor?.city || "Warszawa"}
                                     </h2>
                                 </div>
                                 <p className="text-gray-500 mt-1">
