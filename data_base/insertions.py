@@ -263,7 +263,7 @@ def insert_default_thresholds(connection):
         "PM10": (20, 50, 80, 110, 150),
         "PM2.5": (13, 35, 55, 75, 110),
         "C6H6": (5, 10, 15, 20, 30),
-        "CO": (5, 10, 15, 20, 30),
+        "CO": (200, 400, 600, 800, 1000),
         "SO2": (50, 100, 200, 350, 500),
     }
 
@@ -290,12 +290,12 @@ def main():
     conn = None
     try:
         print("Rozpoczęcie ładowania...")
-        stations = fetch_stations()
+        # stations = fetch_stations()
         conn = psycopg2.connect(**DB_CONFIG)
-        insert_all_sensors(conn, stations)
+        # insert_all_sensors(conn, stations)
         insert_default_thresholds(conn)
-        insert_measurements()
-        calculate_daily_aggregates()
+        # insert_measurements()
+        # calculate_daily_aggregates()
 
     except Exception as e:
         print(f"Błąd: {e}")
