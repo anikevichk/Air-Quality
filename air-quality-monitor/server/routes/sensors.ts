@@ -73,7 +73,7 @@ router.get(
                     ST_AsText(l.geom) AS coordinates
                 FROM sensors s
                     JOIN locations l ON s.location_id = l.location_id
-                WHERE LOWER(l.city) LIKE LOWER($1)
+                WHERE LOWER(l.city) = LOWER($1)
                 ORDER BY s.sensor_id
                     )
 
@@ -99,7 +99,7 @@ router.get(
                 GROUP BY cs.info, cs.status, cs.city, cs.street, cs.coordinates
                 ORDER BY cs.city, cs.street;
             `;
-            const { rows } = await pool.query<Sensor>(query, [`%${city}%`]);
+            const { rows } = await pool.query<Sensor>(query, [`${city}`]);
             console.log(rows);
             res.json(rows);
         } catch (error) {
