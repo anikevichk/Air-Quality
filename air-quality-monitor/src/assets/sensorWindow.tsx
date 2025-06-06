@@ -7,7 +7,8 @@ import {
     YAxis,
     Tooltip,
     ResponsiveContainer,
-    ReferenceLine
+    ReferenceLine,
+    ReferenceDot
 } from "recharts"
 
 type SensorMarker = {
@@ -17,9 +18,11 @@ type SensorMarker = {
     lat: number
     lng: number
     value: number | null
-    safe_limit: number | null
-    warning_limit: number | null
-    danger_limit: number | null
+    good_limit: number | null
+    moderate_limit: number | null
+    unhealthy_sensitive_limit: number | null
+    unhealthy_limit: number | null
+    hazardous_limit: number | null
     pollutant_code: string | null
 }
 
@@ -67,6 +70,7 @@ const SensorModal = ({ marker, onClose }: Props) => {
             value: m.value
         }))
 
+    const lastPoint = chartData[chartData.length - 1]
 
     return (
         <div className="modal-overlay">
@@ -86,18 +90,11 @@ const SensorModal = ({ marker, onClose }: Props) => {
                 </div>
 
                 <div className="limits-row">
-                    <span className="limit-item">
-                        <span className="dot green"></span> Bezpieczny do: {marker.safe_limit}
-                    </span>
-                    <span className="limit-item">
-                        <span className="dot yellow"></span> Umiarkowany: {marker.warning_limit}
-                    </span>
-                    <span className="limit-item">
-                        <span className="dot orange"></span> Ostrzeżenie od: {marker.danger_limit}
-                    </span>
-                    <span className="limit-item">
-                        <span className="dot red"></span> Niebezpieczny powyżej: {marker.danger_limit}
-                    </span>
+                    {marker.good_limit !== null && <span className="limit-item"><span className="dot green"></span> Dobry: {marker.good_limit}</span>}
+                    {marker.moderate_limit !== null && <span className="limit-item"><span className="dot yellow"></span> Umiarkowany: {marker.moderate_limit}</span>}
+                    {marker.unhealthy_sensitive_limit !== null && <span className="limit-item"><span className="dot orange"></span> Wrażliwi: {marker.unhealthy_sensitive_limit}</span>}
+                    {marker.unhealthy_limit !== null && <span className="limit-item"><span className="dot red"></span> Niezdrowy: {marker.unhealthy_limit}</span>}
+                    {marker.hazardous_limit !== null && <span className="limit-item"><span className="dot darkred"></span> Niebezpieczny: {marker.hazardous_limit}</span>}
                 </div>
 
                 <h3 style={{ marginTop: "24px", color: "#14532d" }}>Ostatnie pomiary:</h3>
@@ -111,34 +108,36 @@ const SensorModal = ({ marker, onClose }: Props) => {
                         <ResponsiveContainer>
                             <LineChart data={chartData}>
                                 <XAxis dataKey="timestamp" angle={-35} textAnchor="end" height={60} />
-                                <YAxis />
+                                <YAxis domain={[0, 'dataMax + 10']} />
                                 <Tooltip
-                                    formatter={(value: number) => [`${value}`, "Poziom"]}
+                                    formatter={(value: number) => [`${value}`, "Poziom"] }
                                     labelFormatter={(label: string) => `Czas: ${label}`}
                                 />
 
-                                {marker.safe_limit !== null && (
-                                    <ReferenceLine
-                                        y={marker.safe_limit}
-                                        stroke="#00cc00"
-                                        strokeDasharray="3 3"
-                                        label={{ value: "Bezpieczny", position: "right", fill: "#00cc00" }}
-                                    />
+                                {marker.good_limit !== null && (
+                                    <ReferenceLine y={marker.good_limit} stroke="#00cc00" strokeDasharray="3 3" label={{ value: "Dobry", position: "right", fill: "#00cc00" }} />
                                 )}
-                                {marker.warning_limit !== null && (
-                                    <ReferenceLine
-                                        y={marker.warning_limit}
-                                        stroke="#ffcc00"
-                                        strokeDasharray="3 3"
-                                        label={{ value: "Umiarkowany", position: "right", fill: "#ffcc00" }}
-                                    />
+                                {marker.moderate_limit !== null && (
+                                    <ReferenceLine y={marker.moderate_limit} stroke="#cccc00" strokeDasharray="3 3" label={{ value: "Umiarkowany", position: "right", fill: "#cccc00" }} />
                                 )}
-                                {marker.danger_limit !== null && (
-                                    <ReferenceLine
-                                        y={marker.danger_limit}
-                                        stroke="#ff6600"
-                                        strokeDasharray="3 3"
-                                        label={{ value: "Ostrzeżenie", position: "right", fill: "#ff6600" }}
+                                {marker.unhealthy_sensitive_limit !== null && (
+                                    <ReferenceLine y={marker.unhealthy_sensitive_limit} stroke="#ff9900" strokeDasharray="3 3" label={{ value: "Wrażliwi", position: "right", fill: "#ff9900" }} />
+                                )}
+                                {marker.unhealthy_limit !== null && (
+                                    <ReferenceLine y={marker.unhealthy_limit} stroke="#ff3300" strokeDasharray="3 3" label={{ value: "Niezdrowy", position: "right", fill: "#ff3300" }} />
+                                )}
+                                {marker.hazardous_limit !== null && (
+                                    <ReferenceLine y={marker.hazardous_limit} stroke="#990000" strokeDasharray="3 3" label={{ value: "Niebezpieczny", position: "right", fill: "#990000" }} />
+                                )}
+
+                                {lastPoint && marker.hazardous_limit !== null && lastPoint.value > marker.hazardous_limit && (
+                                    <ReferenceDot
+                                        x={lastPoint.timestamp}
+                                        y={lastPoint.value}
+                                        r={6}
+                                        fill="#990000"
+                                        stroke="#990000"
+                                        label={{ value: "↑", position: "top", fill: "#990000" }}
                                     />
                                 )}
 
