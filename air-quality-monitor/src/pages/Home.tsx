@@ -3,11 +3,11 @@
 import type React from "react"
 
 import { useEffect, useState } from "react"
-import { fetchAirQuality } from "../api/homeApi"
-import { Search, MapPin, Wind, Thermometer, Droplets, Sun, Map, X } from "lucide-react"
+import { Search, MapPin, Wind, Sun, Map, X } from "lucide-react"
 import GMap from "../assets/map"
 import { useJsApiLoader } from "@react-google-maps/api"
 import TopBar from "../assets/header.tsx";
+// eslint-disable-next-line @typescript-eslint/no-unused-expressions
 import.meta.env.VITE_GOOGLE_MAPS_API_KEY
 import { fetchSensorsByCity, fetchCitiesList } from "../api/search";
 
@@ -31,26 +31,7 @@ interface SensorData {
     latest_timestamp?: string | null;
 }
 
-interface AirQualityData {
-    aqi: number
-    city: string
-    temperature?: number
-    humidity?: number
-    wind?: number
-    description?: string
-}
-
-const getAqiColor = (aqi: any): string => {
-    if (aqi <= 200) return "text-green-500"
-    if (aqi <= 300) return "text-yellow-500"
-    if (aqi <= 400) return "text-orange-500"
-    if (aqi <= 500) return "text-red-500"
-    if (aqi <= 600) return "text-purple-500"
-    return "text-rose-800"
-}
-
 const getPollutantColor = (value: number): string => {
-    // Налаштуйте ці значення відповідно до ваших стандартів
     if (value <= 200) return "text-green-500";
     if (value <= 300) return "text-yellow-500";
     if (value <= 400) return "text-orange-500";
@@ -58,7 +39,7 @@ const getPollutantColor = (value: number): string => {
     return "text-purple-500";
 };
 
-const getAqiDescription = (aqi: any): string => {
+const getAqiDescription = (aqi: number | null): string => {
     if (aqi <= 200) return "Dobra"
     if (aqi <= 300) return "Umiarkowana"
     if (aqi <= 400) return "Niezdrowa dla wrażliwych osób"
@@ -68,59 +49,35 @@ const getAqiDescription = (aqi: any): string => {
 }
 
 const Home = () => {
-    const [airData, setAirData] = useState<AirQualityData | null>(null)
     const [searchCity, setSearchCity] = useState("Warszawa");
     const [isLoading, setIsLoading] = useState(false)
     const [showMap, setShowMap] = useState(false)
-    // @ts-ignore
-    const [showSensors, setShowSensors] = useState(false);
     const [selectedSensor, setSelectedSensor] = useState<SensorData | null>(null);
+    const [staticWarsawData, setStaticWarsawData] = useState<SensorData | null>(null);
+    const [cities, setCities] = useState<string[]>([]);
+    const [suggestions, setSuggestions] = useState<string[]>([]);
 
 
-    useEffect(() => {
-        setIsLoading(true)
-        fetchAirQuality()
-            .then((data) => {
-                // Додаємо додаткові дані для прикладу
-                setAirData({
-                    ...data,
-                    temperature: 22,
-                    humidity: 65,
-                    wind: 12,
-                    description: getAqiDescription(data.aqi),
-                })
-            })
-            .catch(console.error)
-            .finally(() => setIsLoading(false))
-    }, [])
+
 
     useEffect(() => {
         setIsLoading(true);
 
-        // Спочатку завантажуємо дані для Варшави
         const loadDefaultData = async () => {
             try {
-                // Завантажуємо дані про якість повітря
-                const airQualityData = await fetchAirQuality();
-                setAirData({
-                    ...airQualityData,
-                    temperature: 22,
-                    humidity: 65,
-                    wind: 12,
-                    description: getAqiDescription(airQualityData.aqi),
-                });
 
-                // Завантажуємо дані датчиків для Варшави
                 const warsawSensors = await fetchSensorsByCity("Warszawa");
                 console.log('Warsaw sensors data:', warsawSensors);
 
                 if (warsawSensors) {
                     if (Array.isArray(warsawSensors) && warsawSensors.length > 0) {
-                        setSensors(warsawSensors);
                         const firstSensor = warsawSensors[0];
                         setSelectedSensor(firstSensor);
+                        setStaticWarsawData(firstSensor);
                     } else if (typeof warsawSensors === 'object') {
                         setSelectedSensor(warsawSensors);
+                        setStaticWarsawData(warsawSensors);
+
                     }
                 }
             } catch (error) {
@@ -142,25 +99,14 @@ const Home = () => {
         googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "",
     });
 
-    // Додаємо імпорт
-
-// В компоненті Home:
-    // @ts-ignore
-    const [sensors, setSensors] = useState<SensorData[]>([]);
-    const [cities, setCities] = useState<string[]>([]);
-    const [suggestions, setSuggestions] = useState<string[]>([]);
-
-// Отримуємо список міст при завантаженні
     useEffect(() => {
         fetchCitiesList().then(data => {
-            // Явно типізуємо дані як масив рядків
             const cityData = data as string[];
             const uniqueCities = [...new Set(cityData)];
             setCities(uniqueCities);
         });
     }, []);
 
-// Обробник пошуку
     const handleSearch = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!searchCity.trim()) return;
@@ -174,8 +120,6 @@ const Home = () => {
             if (sensorsData) {
                 // Якщо sensorsData - це масив
                 if (Array.isArray(sensorsData) && sensorsData.length > 0) {
-                    setSensors(sensorsData);
-                    setShowSensors(true);
 
                     const firstValidSensor = sensorsData.find(s =>
                         s.NO2 !== undefined || s.O3 !== undefined || s.PM10 !== undefined
@@ -184,14 +128,6 @@ const Home = () => {
                     setSelectedSensor(firstValidSensor);
                     console.log('Selected sensor:', firstValidSensor);
 
-                    setAirData({
-                        aqi: firstValidSensor.NO2 || Math.floor(Math.random() * 200) + 20,
-                        city: firstValidSensor.city,
-                        temperature: Math.floor(Math.random() * 15) + 15,
-                        humidity: Math.floor(Math.random() * 30) + 50,
-                        wind: Math.floor(Math.random() * 20) + 5,
-                        description: getAqiDescription(firstValidSensor.NO2 || Math.floor(Math.random() * 200) + 20),
-                    });
                 }
             }
         } catch (error) {
@@ -206,7 +142,6 @@ const Home = () => {
     }, [selectedSensor]);
 
 
-// Автодоповнення міст
     const handleCityInputChange = (value: string) => {
         setSearchCity(value);
         if (value.length > 2) {
@@ -221,8 +156,6 @@ const Home = () => {
     };
 
 
-    // @ts-ignore
-    // @ts-ignore
     return (
         <div className="container mx-auto px-4 py-8">
             <TopBar />
@@ -273,7 +206,7 @@ const Home = () => {
                     <div className="h-8 w-8 border-4 border-green-500 border-t-transparent rounded-full animate-spin"></div>
                     <span className="ml-3 text-lg">Ładowanie danych...</span>
                 </div>
-            ) : airData ? (
+            ) : selectedSensor ? (
                 <div className="grid md:grid-cols-2 gap-8">
                     <div className="bg-white p-6 rounded-xl shadow-sm">
                         <div className="flex items-center justify-between mb-6">
@@ -370,26 +303,29 @@ const Home = () => {
                                             <Sun className="text-yellow-500 mr-2" size={24} />
                                             <span className="font-medium">Dzisiaj</span>
                                         </div>
-                                        <span className={`text-xl font-bold ${getAqiColor(airData.aqi)}`}>{airData.aqi} AQI</span>
+                                        <span className={`text-xl font-bold ${staticWarsawData?.co}`}>{staticWarsawData?.co} CO</span>
                                     </div>
 
                                     <p className="text-gray-700 mb-4">
-                                        Aktualne pomiary wskazują na {airData.description.toLowerCase()} jakość powietrza w centrum
-                                        Warszawy.
+                                        {staticWarsawData?.no2 ? (
+                                            staticWarsawData.no2 <= 100
+                                                ? "Jakość powietrza jest zadowalająca i nie stanowi zagrożenia dla zdrowia."
+                                                : "Jakość powietrza może być niezdrowa dla wrażliwych grup. Ogranicz aktywność na zewnątrz."
+                                        ) : "Wybierz czujnik, aby zobaczyć dane."}
                                     </p>
 
                                     <div className="space-y-2">
                                         <div className="flex justify-between">
                                             <span className="text-gray-600">PM2.5</span>
-                                            <span className="font-medium">{Math.round(airData.aqi * 0.4)} μg/m³</span>
+                                            <span className="font-medium">{Math.round(staticWarsawData?.pm25 as number)} μg/m³</span>
                                         </div>
                                         <div className="flex justify-between">
                                             <span className="text-gray-600">PM10</span>
-                                            <span className="font-medium">{Math.round(airData.aqi * 0.7)} μg/m³</span>
+                                            <span className="font-medium">{Math.round(staticWarsawData?.pm10 as number)} μg/m³</span>
                                         </div>
                                         <div className="flex justify-between">
                                             <span className="text-gray-600">O₃ (Ozon)</span>
-                                            <span className="font-medium">{Math.round(airData.aqi * 0.3)} μg/m³</span>
+                                            <span className="font-medium">{Math.round(staticWarsawData?.o3 as number)} μg/m³</span>
                                         </div>
                                     </div>
                                 </div>

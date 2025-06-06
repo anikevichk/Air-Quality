@@ -8,7 +8,7 @@ export const fetchSensorsByCity = async (city: string) => {
             params: { city }
         });
         console.log(response.data[0]);
-        return response.data[0];
+        return response.data[1];
     } catch (error) {
         console.error("Error fetching sensors by city:", error);
         throw error;
