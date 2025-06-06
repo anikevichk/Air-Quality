@@ -6,7 +6,6 @@ dotenv.config({
     path: path.resolve(__dirname, "../.env.local")
 });
 
-// Оголошуємо пул з'єднань поза функцією для повторного використання
 let poolInstance: Pool | null = null;
 
 export function getPool(): Pool {
@@ -20,7 +19,6 @@ export function getPool(): Pool {
 
         });
 
-        // Обробка помилок підключення
         poolInstance.on('error', (err) => {
             console.error('Unexpected error on idle client', err);
             process.exit(-1);
@@ -29,7 +27,6 @@ export function getPool(): Pool {
     return poolInstance;
 }
 
-// Додаткова функція для коректного закриття пула при завершенні роботи
 export async function closePool(): Promise<void> {
     if (poolInstance) {
         await poolInstance.end();
