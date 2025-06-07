@@ -290,12 +290,12 @@ def main():
     conn = None
     try:
         print("Rozpoczęcie ładowania...")
-        # stations = fetch_stations()
+        stations = fetch_stations()
         conn = psycopg2.connect(**DB_CONFIG)
-        # insert_all_sensors(conn, stations)
+        insert_all_sensors(conn, stations)
         insert_default_thresholds(conn)
-        # insert_measurements()
-        # calculate_daily_aggregates()
+        insert_measurements()
+        calculate_daily_aggregates()
 
     except Exception as e:
         print(f"Błąd: {e}")

@@ -12,6 +12,7 @@ import.meta.env.VITE_GOOGLE_MAPS_API_KEY
 import { fetchSensorsByCity, fetchCitiesList } from "../api/search";
 import {fetchAlertsByCity} from "../api/alerts";
 import { ChevronDown } from 'lucide-react';
+import {fetchAllThresholds} from "../api/PollutantScale.ts";
 
 
 interface SensorData {
@@ -45,22 +46,15 @@ interface Alert {
     pollutant_code: string;
 }
 
-const getPollutantColor = (value: number): string => {
-    if (value <= 200) return "text-green-500";
-    if (value <= 300) return "text-yellow-500";
-    if (value <= 400) return "text-orange-500";
-    if (value <= 500) return "text-red-500";
-    return "text-purple-500";
-};
-
-const getAqiDescription = (CO: number): string => {
-    if (CO <= 200) return "Dobra"
-    if (CO <= 300) return "Umiarkowana"
-    if (CO <= 400) return "Niezdrowa dla wrażliwych osób"
-    if (CO <= 500) return "Niezdrowa"
-    if (CO <= 600) return "Bardzo niezdrowa"
-    return "Niebezpieczna"
+interface PollutantThreshold {
+    code: string;
+    good_limit: number;
+    moderate_limit: number;
+    unhealthy_sensitive_limit: number;
+    unhealthy_limit: number;
+    hazardous_limit: number;
 }
+
 
 const Home = () => {
     const [searchCity, setSearchCity] = useState("Warszawa");
@@ -72,9 +66,7 @@ const Home = () => {
     const [suggestions, setSuggestions] = useState<string[]>([]);
     const [latestAlerts, setLatestAlerts] = useState<Record<string, Alert>>({});
     const [isAlertsExpanded, setIsAlertsExpanded] = useState(false);
-
-
-
+    const [thresholds, setThresholds] = useState<Record<string, PollutantThreshold> | null>(null);
 
 
     useEffect(() => {
@@ -135,13 +127,21 @@ const Home = () => {
         fetchAlerts();
     }, [selectedSensor?.city]);
 
-    const toggleMap = () => {
-        setShowMap(!showMap)
-    }
-
-    const { isLoaded } = useJsApiLoader({
-        googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "",
-    });
+    useEffect(() => {
+        const loadThresholds = async () => {
+            try {
+                const data = await fetchAllThresholds();
+                console.log("Fetched thresholds:", data);
+                // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                // @ts-expect-error
+                setThresholds(data);
+            } catch (error) {
+                console.error("Error loading thresholds:", error);
+                setThresholds(null);
+            }
+        };
+        loadThresholds();
+    }, []);
 
     useEffect(() => {
         fetchCitiesList().then(data => {
@@ -150,6 +150,57 @@ const Home = () => {
             setCities(uniqueCities);
         });
     }, []);
+
+
+    const getPollutantColor = (value: number, pollutantCode: string): string => {
+        if (!thresholds || !thresholds[pollutantCode]) {
+            console.warn(`Thresholds not loaded for ${pollutantCode}`);
+            return "text-gray-500";
+        }
+
+        const {
+            good_limit,
+            moderate_limit,
+            unhealthy_sensitive_limit,
+            unhealthy_limit
+        } = thresholds[pollutantCode];
+
+        if (value <= good_limit) return "text-green-500";
+        if (value <= moderate_limit) return "text-yellow-500";
+        if (value <= unhealthy_sensitive_limit) return "text-orange-500";
+        if (value <= unhealthy_limit) return "text-red-500";
+        return "text-purple-500";
+    };
+
+    const getAqiDescription = (value: number, pollutantCode: string): string => {
+        if (!thresholds || !thresholds[pollutantCode]) return "Brak danych";
+
+        const {
+            good_limit,
+            moderate_limit,
+            unhealthy_sensitive_limit,
+            unhealthy_limit,
+            hazardous_limit
+        } = thresholds[pollutantCode];
+
+        if (value <= good_limit) return "Dobra";
+        if (value <= moderate_limit) return "Umiarkowana";
+        if (value <= unhealthy_sensitive_limit) return "Niezdrowa dla wrażliwych osób";
+        if (value <= unhealthy_limit) return "Niezdrowa";
+        if (value <= hazardous_limit) return "Bardzo niezdrowa";
+        return "Niebezpieczna";
+    };
+
+
+    const toggleMap = () => {
+        setShowMap(!showMap)
+    }
+
+    const { isLoaded } = useJsApiLoader({
+        googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "",
+    });
+
+
 
     const handleSearch = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -180,10 +231,6 @@ const Home = () => {
             setIsLoading(false);
         }
     };
-
-    useEffect(() => {
-        console.log('Selected sensor changed:', selectedSensor);
-    }, [selectedSensor]);
 
 
     const handleCityInputChange = (value: string) => {
@@ -266,7 +313,9 @@ const Home = () => {
                                 </p>
                             </div>
                             <div className="text-right">
-                                <div className={`text-4xl font-bold ${getPollutantColor(selectedSensor?.co || 0)}`}>
+                                <div className={`text-4xl font-bold ${
+                                    thresholds ? getPollutantColor(selectedSensor?.co || 0, 'CO') : 'text-gray-500'
+                                }`}>
                                     {selectedSensor?.co || '--'} μg/m³
                                 </div>
                                 <div className="text-sm text-gray-500">CO</div>
@@ -274,9 +323,11 @@ const Home = () => {
                         </div>
 
                         <div className="mb-6">
-                            <h3 className={`text-xl font-semibold ${getPollutantColor(selectedSensor?.co || 0)}`}>
-                                {selectedSensor?.co ? getAqiDescription(selectedSensor.co) : "Brak danych"}
-                            </h3>
+                            <p className="text-gray-600 mt-2">
+                                {thresholds && selectedSensor?.co !== undefined ? (
+                                    getAqiDescription(selectedSensor.co, 'CO')
+                                ) : "Ładowanie danych..."}
+                            </p>
                             <p className="text-gray-600 mt-2">
                                 {selectedSensor?.no2 ? (
                                     selectedSensor.no2 <= 100
