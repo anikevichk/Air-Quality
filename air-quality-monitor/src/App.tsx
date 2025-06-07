@@ -1,25 +1,19 @@
 
-import { useState } from "react"
-import { Wind, MapPin, Activity, Menu, X } from "lucide-react"
+import { Wind, MapPin, Activity} from "lucide-react"
 import "./index.css"
 import TopBar from "./assets/header.tsx";
+import Matvii from "./images/Matvii.jpg";
+import Kacia from "./images/Kacia.jpg";
+import Sonia from "./images/Sonia.jpg";
+import Ihor from "./images/Ihor.jpg";
+import Anna from "./images/Anna.jpg";
+
 
 
 function App() {
-    // const [isMenuOpen, setIsMenuOpen] = useState(false)
-    // const [isLoading, setIsLoading] = useState(false)
 
-    const [isLoading, setIsLoading] = useState(false)
 
-    const handleGetData = () => {
-        setIsLoading(true)
-        // Simulate API call
-        setTimeout(() => {
-            setIsLoading(false)
-        }, 1500)
-    }
 
-    // @ts-ignore
     return (
         <div className="min-h-screen bg-gradient-to-b from-green-50 to-blue-50">
             {/* Navigation */}
@@ -34,25 +28,6 @@ function App() {
                         <p className="text-lg text-gray-600">
                             Uzyskaj aktualne dane na temat jakości powietrza w Twojej okolicy. Zadbaj o swoje zdrowie i środowisko.
                         </p>
-                        <div className="flex gap-4">
-                            <button
-                                onClick={handleGetData}
-                                disabled={isLoading}
-                                className="px-6 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors flex items-center gap-2 disabled:opacity-70"
-                            >
-                                {isLoading ? (
-                                    <>
-                                        <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                                        Ladowanie...
-                                    </>
-                                ) : (
-                                    <>Pobrać dane</>
-                                )}
-                            </button>
-                            <button className="px-6 py-3 border border-green-600 text-green-600 hover:bg-green-50 rounded-lg font-medium transition-colors">
-                                Dowiedz się więcej
-                            </button>
-                        </div>
                     </div>
                     <div className="hidden md:flex justify-center">
                         <div className="relative w-full max-w-md aspect-square">
@@ -66,7 +41,6 @@ function App() {
                 </div>
             </section>
 
-            {/* Features Section */}
             <section className="container mx-auto px-4 py-16">
                 <h2 className="text-2xl md:text-3xl font-bold text-center text-green-800 mb-12">
                     Dlaczego warto korzystać z naszych usług?
@@ -97,6 +71,85 @@ function App() {
                     </div>
                 </div>
             </section>
+            <section className="container mx-auto px-4 py-16">
+                <h2 className="text-2xl md:text-3xl font-bold text-center text-green-800 mb-12">
+                    Nasz zespół:
+                </h2>
+
+                <div className="flex flex-wrap justify-center gap-8">
+                    <div className="w-full sm:w-[calc(50%-2rem)] lg:w-[calc(33.333%-2.666rem)] xl:w-[calc(20%-2.5rem)] max-w-xs mx-auto lg:mx-0 lg:order-none order-first">
+                        <div className="bg-white p-6 rounded-xl shadow-sm hover:shadow-md transition-all h-full text-center">
+                            <div className="w-32 h-32 mx-auto mb-4 overflow-hidden rounded-full border-4 border-green-100">
+                                <img
+                                    src={Matvii}
+                                    alt="Team Member"
+                                    className="w-full h-full object-cover"
+                                />
+                            </div>
+                            <h3 className="text-xl font-semibold">Matvii Ivashchenko</h3>
+                            <p className="text-green-600 font-medium">Some random guy</p>
+                        </div>
+                    </div>
+
+                    <div className="w-full sm:w-[calc(50%-2rem)] lg:w-[calc(33.333%-2.666rem)] xl:w-[calc(20%-2.5rem)] max-w-xs">
+                        <div className="bg-white p-6 rounded-xl shadow-sm hover:shadow-md transition-all h-full text-center">
+                            <div className="w-32 h-32 mx-auto mb-4 overflow-hidden rounded-full border-4 border-green-100">
+                                <img
+                                    src={Kacia}
+                                    alt="Team Member"
+                                    className="w-full h-full object-cover"
+                                />
+                            </div>
+                            <h3 className="text-xl font-semibold">Katsyaryna Anikevich</h3>
+                            <p className="text-green-600 font-medium">Database not working...again</p>
+
+                        </div>
+                    </div>
+
+                    <div className="w-full sm:w-[calc(50%-2rem)] lg:w-[calc(33.333%-2.666rem)] xl:w-[calc(20%-2.5rem)] max-w-xs">
+                        <div className="bg-white p-6 rounded-xl shadow-sm hover:shadow-md transition-all h-full text-center">
+                            <div className="w-32 h-32 mx-auto mb-4 overflow-hidden rounded-full border-4 border-green-100">
+                                <img
+                                    src={Sonia}
+                                    alt="Team Member"
+                                    className="w-full h-full object-cover"
+                                />
+                            </div>
+                            <h3 className="text-xl font-semibold">Sofiya Yedzeika</h3>
+                            <p className="text-green-600 font-medium">I can't do it right now, text me what to do, I'll do it later</p>
+                        </div>
+                    </div>
+
+                    <div className="w-full sm:w-[calc(50%-2rem)] lg:w-[calc(33.333%-2.666rem)] xl:w-[calc(20%-2.5rem)] max-w-xs">
+                        <div className="bg-white p-6 rounded-xl shadow-sm hover:shadow-md transition-all h-full text-center">
+                            <div className="w-32 h-32 mx-auto mb-4 overflow-hidden rounded-full border-4 border-green-100">
+                                <img
+                                    src={Ihor}
+                                    alt="Team Member"
+                                    className="w-full h-full object-cover"
+                                />
+                            </div>
+                            <h3 className="text-xl font-semibold">Ihor Gavrylenko</h3>
+                            <p className="text-green-600 font-medium">Gay vibe supplier</p>
+                        </div>
+                    </div>
+
+                    <div className="w-full sm:w-[calc(50%-2rem)] lg:w-[calc(33.333%-2.666rem)] xl:w-[calc(20%-2.5rem)] max-w-xs">
+                        <div className="bg-white p-6 rounded-xl shadow-sm hover:shadow-md transition-all h-full text-center">
+                            <div className="w-32 h-32 mx-auto mb-4 overflow-hidden rounded-full border-4 border-green-100">
+                                <img
+                                    src={Anna}
+                                    alt="Team Member"
+                                    className="w-full h-full object-cover"
+                                />
+                            </div>
+                            <h3 className="text-xl font-semibold">Anna Tamelo</h3>
+                            <p className="text-green-600 font-medium">Main Alcohol supplier</p>
+
+                        </div>
+                    </div>
+                </div>
+            </section>
 
             {/* Footer */}
             <footer className="bg-white py-8 mt-12">
@@ -107,7 +160,8 @@ function App() {
                             <span className="text-lg font-bold text-green-700">Air Quality Monitor</span>
                         </div>
                         <div className="text-gray-500 text-sm">
-                            © {new Date().getFullYear()} Air Quality Monitor. Всі права захищені.
+                            © {new Date().getFullYear()} Air Quality Monitor.
+                            Wszelkie prawa nie zastrzeżone, możesz nas okraść, a my nic na to nie poradzimy.
                         </div>
                     </div>
                 </div>

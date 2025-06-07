@@ -3,13 +3,16 @@
 import type React from "react"
 
 import { useEffect, useState } from "react"
-import { fetchAirQuality } from "../api/homeApi"
-import { Search, MapPin, Wind, Thermometer, Droplets, Sun, Map, X } from "lucide-react"
+import { Search, MapPin, Wind, Sun, Map, X } from "lucide-react"
 import GMap from "../assets/map"
 import { useJsApiLoader } from "@react-google-maps/api"
 import TopBar from "../assets/header.tsx";
+// eslint-disable-next-line @typescript-eslint/no-unused-expressions
 import.meta.env.VITE_GOOGLE_MAPS_API_KEY
 import { fetchSensorsByCity, fetchCitiesList } from "../api/search";
+import {fetchAlertsByCity} from "../api/alerts";
+import { ChevronDown } from 'lucide-react';
+import {fetchAllThresholds} from "../api/PollutantScale.ts";
 
 
 interface SensorData {
@@ -31,96 +34,59 @@ interface SensorData {
     latest_timestamp?: string | null;
 }
 
-interface AirQualityData {
-    aqi: number
-    city: string
-    temperature?: number
-    humidity?: number
-    wind?: number
-    description?: string
+interface Alert {
+    alert_id: number;
+    sensor_id: number;
+    pollutant_id: number;
+    timestamp: string;
+    value: number;
+    threshold: number;
+    message: string;
+    pollutant_name: string;
+    pollutant_code: string;
 }
 
-const getAqiColor = (aqi: any): string => {
-    if (aqi <= 200) return "text-green-500"
-    if (aqi <= 300) return "text-yellow-500"
-    if (aqi <= 400) return "text-orange-500"
-    if (aqi <= 500) return "text-red-500"
-    if (aqi <= 600) return "text-purple-500"
-    return "text-rose-800"
+interface PollutantThreshold {
+    code: string;
+    good_limit: number;
+    moderate_limit: number;
+    unhealthy_sensitive_limit: number;
+    unhealthy_limit: number;
+    hazardous_limit: number;
 }
 
-const getPollutantColor = (value: number): string => {
-    // Налаштуйте ці значення відповідно до ваших стандартів
-    if (value <= 200) return "text-green-500";
-    if (value <= 300) return "text-yellow-500";
-    if (value <= 400) return "text-orange-500";
-    if (value <= 500) return "text-red-500";
-    return "text-purple-500";
-};
-
-const getAqiDescription = (aqi: any): string => {
-    if (aqi <= 200) return "Dobra"
-    if (aqi <= 300) return "Umiarkowana"
-    if (aqi <= 400) return "Niezdrowa dla wrażliwych osób"
-    if (aqi <= 500) return "Niezdrowa"
-    if (aqi <= 600) return "Bardzo niezdrowa"
-    return "Niebezpieczna"
-}
 
 const Home = () => {
-    const [airData, setAirData] = useState<AirQualityData | null>(null)
     const [searchCity, setSearchCity] = useState("Warszawa");
     const [isLoading, setIsLoading] = useState(false)
     const [showMap, setShowMap] = useState(false)
-    // @ts-ignore
-    const [showSensors, setShowSensors] = useState(false);
     const [selectedSensor, setSelectedSensor] = useState<SensorData | null>(null);
+    const [staticWarsawData, setStaticWarsawData] = useState<SensorData | null>(null);
+    const [cities, setCities] = useState<string[]>([]);
+    const [suggestions, setSuggestions] = useState<string[]>([]);
+    const [latestAlerts, setLatestAlerts] = useState<Record<string, Alert>>({});
+    const [isAlertsExpanded, setIsAlertsExpanded] = useState(false);
+    const [thresholds, setThresholds] = useState<Record<string, PollutantThreshold> | null>(null);
 
-
-    useEffect(() => {
-        setIsLoading(true)
-        fetchAirQuality()
-            .then((data) => {
-                // Додаємо додаткові дані для прикладу
-                setAirData({
-                    ...data,
-                    temperature: 22,
-                    humidity: 65,
-                    wind: 12,
-                    description: getAqiDescription(data.aqi),
-                })
-            })
-            .catch(console.error)
-            .finally(() => setIsLoading(false))
-    }, [])
 
     useEffect(() => {
         setIsLoading(true);
 
-        // Спочатку завантажуємо дані для Варшави
         const loadDefaultData = async () => {
             try {
-                // Завантажуємо дані про якість повітря
-                const airQualityData = await fetchAirQuality();
-                setAirData({
-                    ...airQualityData,
-                    temperature: 22,
-                    humidity: 65,
-                    wind: 12,
-                    description: getAqiDescription(airQualityData.aqi),
-                });
 
-                // Завантажуємо дані датчиків для Варшави
                 const warsawSensors = await fetchSensorsByCity("Warszawa");
                 console.log('Warsaw sensors data:', warsawSensors);
 
                 if (warsawSensors) {
                     if (Array.isArray(warsawSensors) && warsawSensors.length > 0) {
-                        setSensors(warsawSensors);
                         const firstSensor = warsawSensors[0];
                         setSelectedSensor(firstSensor);
+                        setStaticWarsawData(firstSensor);
                     } else if (typeof warsawSensors === 'object') {
                         setSelectedSensor(warsawSensors);
+                        setStaticWarsawData(warsawSensors);
+
                     }
                 }
             } catch (error) {
@@ -134,6 +100,98 @@ const Home = () => {
     }, []);
 
 
+    useEffect(() => {
+        const fetchAlerts = async () => {
+            if (!selectedSensor?.city) return;
+
+            try {
+                const alerts = await fetchAlertsByCity(selectedSensor.city);
+
+                // Групуємо попередження за типом забруднення
+                const alertsByPollutant = alerts.reduce((acc: Record<string, Alert>, alert: Alert) => {
+                    // Беремо останнє попередження для кожного типу
+                    if (!acc[alert.pollutant_code] ||
+                        new Date(alert.timestamp) > new Date(acc[alert.pollutant_code].timestamp)) {
+                        acc[alert.pollutant_code] = alert;
+                    }
+                    return acc;
+                }, {});
+
+                setLatestAlerts(alertsByPollutant);
+            } catch (error) {
+                console.error("Failed to fetch alerts:", error);
+                setLatestAlerts({});
+            }
+        };
+
+        fetchAlerts();
+    }, [selectedSensor?.city]);
+
+    useEffect(() => {
+        const loadThresholds = async () => {
+            try {
+                const data = await fetchAllThresholds();
+                console.log("Fetched thresholds:", data);
+                // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                // @ts-expect-error
+                setThresholds(data);
+            } catch (error) {
+                console.error("Error loading thresholds:", error);
+                setThresholds(null);
+            }
+        };
+        loadThresholds();
+    }, []);
+
+    useEffect(() => {
+        fetchCitiesList().then(data => {
+            const cityData = data as string[];
+            const uniqueCities = [...new Set(cityData)];
+            setCities(uniqueCities);
+        });
+    }, []);
+
+
+    const getPollutantColor = (value: number, pollutantCode: string): string => {
+        if (!thresholds || !thresholds[pollutantCode]) {
+            console.warn(`Thresholds not loaded for ${pollutantCode}`);
+            return "text-gray-500";
+        }
+
+        const {
+            good_limit,
+            moderate_limit,
+            unhealthy_sensitive_limit,
+            unhealthy_limit
+        } = thresholds[pollutantCode];
+
+        if (value <= good_limit) return "text-green-500";
+        if (value <= moderate_limit) return "text-yellow-500";
+        if (value <= unhealthy_sensitive_limit) return "text-orange-500";
+        if (value <= unhealthy_limit) return "text-red-500";
+        return "text-purple-500";
+    };
+
+    const getAqiDescription = (value: number, pollutantCode: string): string => {
+        if (!thresholds || !thresholds[pollutantCode]) return "Brak danych";
+
+        const {
+            good_limit,
+            moderate_limit,
+            unhealthy_sensitive_limit,
+            unhealthy_limit,
+            hazardous_limit
+        } = thresholds[pollutantCode];
+
+        if (value <= good_limit) return "Dobra";
+        if (value <= moderate_limit) return "Umiarkowana";
+        if (value <= unhealthy_sensitive_limit) return "Niezdrowa dla wrażliwych osób";
+        if (value <= unhealthy_limit) return "Niezdrowa";
+        if (value <= hazardous_limit) return "Bardzo niezdrowa";
+        return "Niebezpieczna";
+    };
+
+
     const toggleMap = () => {
         setShowMap(!showMap)
     }
@@ -142,25 +200,8 @@ const Home = () => {
         googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "",
     });
 
-    // Додаємо імпорт
 
-// В компоненті Home:
-    // @ts-ignore
-    const [sensors, setSensors] = useState<SensorData[]>([]);
-    const [cities, setCities] = useState<string[]>([]);
-    const [suggestions, setSuggestions] = useState<string[]>([]);
 
-// Отримуємо список міст при завантаженні
-    useEffect(() => {
-        fetchCitiesList().then(data => {
-            // Явно типізуємо дані як масив рядків
-            const cityData = data as string[];
-            const uniqueCities = [...new Set(cityData)];
-            setCities(uniqueCities);
-        });
-    }, []);
-
-// Обробник пошуку
     const handleSearch = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!searchCity.trim()) return;
@@ -174,8 +215,6 @@ const Home = () => {
             if (sensorsData) {
                 // Якщо sensorsData - це масив
                 if (Array.isArray(sensorsData) && sensorsData.length > 0) {
-                    setSensors(sensorsData);
-                    setShowSensors(true);
 
                     const firstValidSensor = sensorsData.find(s =>
                         s.NO2 !== undefined || s.O3 !== undefined || s.PM10 !== undefined
@@ -184,14 +223,6 @@ const Home = () => {
                     setSelectedSensor(firstValidSensor);
                     console.log('Selected sensor:', firstValidSensor);
 
-                    setAirData({
-                        aqi: firstValidSensor.NO2 || Math.floor(Math.random() * 200) + 20,
-                        city: firstValidSensor.city,
-                        temperature: Math.floor(Math.random() * 15) + 15,
-                        humidity: Math.floor(Math.random() * 30) + 50,
-                        wind: Math.floor(Math.random() * 20) + 5,
-                        description: getAqiDescription(firstValidSensor.NO2 || Math.floor(Math.random() * 200) + 20),
-                    });
                 }
             }
         } catch (error) {
@@ -201,12 +232,7 @@ const Home = () => {
         }
     };
 
-    useEffect(() => {
-        console.log('Selected sensor changed:', selectedSensor);
-    }, [selectedSensor]);
 
-
-// Автодоповнення міст
     const handleCityInputChange = (value: string) => {
         setSearchCity(value);
         if (value.length > 2) {
@@ -221,8 +247,6 @@ const Home = () => {
     };
 
 
-    // @ts-ignore
-    // @ts-ignore
     return (
         <div className="container mx-auto px-4 py-8">
             <TopBar />
@@ -273,7 +297,7 @@ const Home = () => {
                     <div className="h-8 w-8 border-4 border-green-500 border-t-transparent rounded-full animate-spin"></div>
                     <span className="ml-3 text-lg">Ładowanie danych...</span>
                 </div>
-            ) : airData ? (
+            ) : selectedSensor ? (
                 <div className="grid md:grid-cols-2 gap-8">
                     <div className="bg-white p-6 rounded-xl shadow-sm">
                         <div className="flex items-center justify-between mb-6">
@@ -281,7 +305,7 @@ const Home = () => {
                                 <div className="flex items-center">
                                     <MapPin className="text-green-600 mr-2" size={24} />
                                     <h2 className="text-2xl font-semibold">
-                                        {selectedSensor ? `${selectedSensor.city}, ${selectedSensor.street}` : airData?.city || "Warszawa"}
+                                        {selectedSensor ? `${selectedSensor.city}, ${selectedSensor.street}` : "Warszawa"}
                                     </h2>
                                 </div>
                                 <p className="text-gray-500 mt-1">
@@ -289,7 +313,9 @@ const Home = () => {
                                 </p>
                             </div>
                             <div className="text-right">
-                                <div className={`text-4xl font-bold ${getPollutantColor(selectedSensor?.co || 0)}`}>
+                                <div className={`text-4xl font-bold ${
+                                    thresholds ? getPollutantColor(selectedSensor?.co || 0, 'CO') : 'text-gray-500'
+                                }`}>
                                     {selectedSensor?.co || '--'} μg/m³
                                 </div>
                                 <div className="text-sm text-gray-500">CO</div>
@@ -297,9 +323,11 @@ const Home = () => {
                         </div>
 
                         <div className="mb-6">
-                            <h3 className={`text-xl font-semibold ${getPollutantColor(selectedSensor?.co || 0)}`}>
-                                {selectedSensor?.co ? getAqiDescription(selectedSensor.co) : "Brak danych"}
-                            </h3>
+                            <p className="text-gray-600 mt-2">
+                                {thresholds && selectedSensor?.co !== undefined ? (
+                                    getAqiDescription(selectedSensor.co, 'CO')
+                                ) : "Ładowanie danych..."}
+                            </p>
                             <p className="text-gray-600 mt-2">
                                 {selectedSensor?.no2 ? (
                                     selectedSensor.no2 <= 100
@@ -348,6 +376,59 @@ const Home = () => {
                                 <div className="text-xl font-semibold">{selectedSensor?.so2?.toFixed(2) || '--'} μg/m³</div>
                             </div>
                         </div>
+                        <div className="mt-6 border-t pt-4">
+                            <div
+                                className="flex items-center justify-between cursor-pointer"
+                                onClick={() => setIsAlertsExpanded(!isAlertsExpanded)}
+                            >
+                                <h4 className="text-lg font-semibold flex items-center">
+                                  <span className={`inline-block w-3 h-3 rounded-full mr-2 ${
+                                      Object.keys(latestAlerts).length > 0 ? 'bg-red-500' : 'bg-green-500'
+                                  }`}></span>
+                                    Ostrzeżenia jakości powietrza
+                                </h4>
+                                <ChevronDown
+                                    className={`h-5 w-5 text-gray-500 transition-transform duration-200 ${
+                                        isAlertsExpanded ? 'transform rotate-180' : ''
+                                    }`}
+                                />
+                            </div>
+
+                            {isAlertsExpanded && (
+                                <div className="mt-3">
+                                    {Object.keys(latestAlerts).length > 0 ? (
+                                        <div className="space-y-3">
+                                            {Object.values(latestAlerts).map(alert => (
+                                                <div key={alert.alert_id} className="bg-red-50 p-4 rounded-lg">
+                                                    <div className="flex justify-between items-start">
+                                                        <div>
+                                                            <p className="font-medium text-red-700">
+                                                                {alert.pollutant_name} ({alert.pollutant_code})
+                                                            </p>
+                                                            <p className="text-sm text-gray-600">
+                                                                {new Date(alert.timestamp).toLocaleString('pl-PL')}
+                                                            </p>
+                                                        </div>
+                                                        <span className="bg-red-100 text-red-800 px-2 py-1 rounded text-sm">
+                                                          {alert.value.toFixed(2)} μg/m³
+                                                        </span>
+                                                    </div>
+                                                    <p className="mt-2 text-red-800">{alert.message}</p>
+                                                    <p className="text-sm mt-1">
+                                                        Próg: {alert.threshold.toFixed(2)} μg/m³
+                                                    </p>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div className="bg-green-50 p-4 rounded-lg text-center">
+                                            <p className="text-green-700">Nie wykryto żadnych ostrzeżeń</p>
+                                            <p className="text-sm text-gray-600 mt-1">Poziom zanieczyszczeń w normie</p>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
                     </div>
                     <div className="bg-white p-6 rounded-xl shadow-sm">
                         {showMap ? (
@@ -370,26 +451,29 @@ const Home = () => {
                                             <Sun className="text-yellow-500 mr-2" size={24} />
                                             <span className="font-medium">Dzisiaj</span>
                                         </div>
-                                        <span className={`text-xl font-bold ${getAqiColor(airData.aqi)}`}>{airData.aqi} AQI</span>
+                                        <span className={`text-xl font-bold ${staticWarsawData?.co}`}>{staticWarsawData?.co} CO</span>
                                     </div>
 
                                     <p className="text-gray-700 mb-4">
-                                        Aktualne pomiary wskazują na {airData.description.toLowerCase()} jakość powietrza w centrum
-                                        Warszawy.
+                                        {staticWarsawData?.no2 ? (
+                                            staticWarsawData.no2 <= 100
+                                                ? "Jakość powietrza jest zadowalająca i nie stanowi zagrożenia dla zdrowia."
+                                                : "Jakość powietrza może być niezdrowa dla wrażliwych grup. Ogranicz aktywność na zewnątrz."
+                                        ) : "Wybierz czujnik, aby zobaczyć dane."}
                                     </p>
 
                                     <div className="space-y-2">
                                         <div className="flex justify-between">
                                             <span className="text-gray-600">PM2.5</span>
-                                            <span className="font-medium">{Math.round(airData.aqi * 0.4)} μg/m³</span>
+                                            <span className="font-medium">{Math.round(staticWarsawData?.pm25 as number)} μg/m³</span>
                                         </div>
                                         <div className="flex justify-between">
                                             <span className="text-gray-600">PM10</span>
-                                            <span className="font-medium">{Math.round(airData.aqi * 0.7)} μg/m³</span>
+                                            <span className="font-medium">{Math.round(staticWarsawData?.pm10 as number)} μg/m³</span>
                                         </div>
                                         <div className="flex justify-between">
                                             <span className="text-gray-600">O₃ (Ozon)</span>
-                                            <span className="font-medium">{Math.round(airData.aqi * 0.3)} μg/m³</span>
+                                            <span className="font-medium">{Math.round(staticWarsawData?.o3 as number)} μg/m³</span>
                                         </div>
                                     </div>
                                 </div>

@@ -44,22 +44,26 @@ CREATE TABLE alerts (
 
 
 CREATE TABLE pollutant_thresholds (
-                                      pollutant_id INT PRIMARY KEY REFERENCES pollutant_types(type_id),
-                                      safe_limit REAL NOT NULL,
-                                      warning_limit REAL,
-                                      danger_limit REAL
+                        pollutant_id INT PRIMARY KEY REFERENCES pollutant_types(type_id),
+                        good_limit REAL NOT NULL,
+                        moderate_limit REAL,
+                        unhealthy_sensitive_limit REAL,
+                        unhealthy_limit REAL,
+                        hazardous_limit REAL
 );
 
 
 CREATE TABLE daily_aggregates (
-                                  id SERIAL PRIMARY KEY,
-                                  sensor_id INT REFERENCES sensors(sensor_id),
-                                  pollutant_id INT REFERENCES pollutant_types(type_id),
-                                  date DATE NOT NULL,
-                                  avg_value REAL,
-                                  max_value REAL,
-                                  min_value REAL
+                        aggregate_id SERIAL PRIMARY KEY,
+                        sensor_id INT NOT NULL REFERENCES sensors(sensor_id),
+                        pollutant_id INT NOT NULL REFERENCES pollutant_types(type_id),
+                        date DATE NOT NULL,
+                        avg_value REAL,
+                        max_value REAL,
+                        min_value REAL,
+                        UNIQUE (sensor_id, pollutant_id, date)
 );
+
 
 CREATE INDEX idx_measurements_timestamp ON measurements (timestamp);
 CREATE INDEX idx_measurements_sensor_id ON measurements (sensor_id);
