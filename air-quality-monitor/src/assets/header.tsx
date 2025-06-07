@@ -27,12 +27,6 @@ function TopBar(){
                     <a href="about" className="text-gray-600 hover:text-green-700 transition-colors">
                         O nas
                     </a>
-                    <a href="#" className="text-gray-600 hover:text-green-700 transition-colors">
-                        Dane
-                    </a>
-                    <a href="contacts" className="text-gray-600 hover:text-green-700 transition-colors">
-                        Kontakty
-                    </a>
                 </div>
             </nav>
 
@@ -40,17 +34,11 @@ function TopBar(){
             {isMenuOpen && (
                 <div className="md:hidden mt-4 py-4 border-t border-gray-200">
                     <div className="flex flex-col gap-4">
-                        <a href="#" className="text-gray-600 hover:text-green-700 transition-colors">
+                        <a href="home" className="text-gray-600 hover:text-green-700 transition-colors">
                             główna
                         </a>
-                        <a href="#" className="text-gray-600 hover:text-green-700 transition-colors">
+                        <a href="about" className="text-gray-600 hover:text-green-700 transition-colors">
                             o nas
-                        </a>
-                        <a href="#" className="text-gray-600 hover:text-green-700 transition-colors">
-                            Dane
-                        </a>
-                        <a href="#" className="text-gray-600 hover:text-green-700 transition-colors">
-                            Kontakty
                         </a>
                     </div>
                 </div>
