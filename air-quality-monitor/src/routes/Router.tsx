@@ -1,7 +1,7 @@
 // src/Router.tsx
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Home from "../pages/Home";
-import About from "../pages/About";
+import About from "../pages/App";
 import AdminPage from "../pages/AdminPage";
 import Statistics from "../pages/Statistics";
 

@@ -1,12 +1,12 @@
 
 import { Wind, MapPin, Activity} from "lucide-react"
-import "./index.css"
-import TopBar from "./assets/header.tsx";
-import Matvii from "./images/Matvii.jpg";
-import Kacia from "./images/Kacia.jpg";
-import Sonia from "./images/Sonia.jpg";
-import Ihor from "./images/Ihor.jpg";
-import Anna from "./images/Anna.jpg";
+import "../index.css"
+import TopBar from "../assets/header.tsx";
+import Matvii from "../images/Matvii.jpg";
+import Kacia from "../images/Kacia.jpg";
+import Sonia from "../images/Sonia.jpg";
+import Ihor from "../images/Ihor.jpg";
+import Anna from "../images/Anna.jpg";
 
 
 
