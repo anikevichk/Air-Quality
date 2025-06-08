@@ -123,4 +123,34 @@ router.get(
     }
 );
 
+    router.patch(
+      '/:sensor_id',
+      async (
+        req: Request<{ sensor_id: string }, {}, { status: string }>,
+        res: Response
+      ): Promise<void> => {
+        const { sensor_id } = req.params;
+        const { status } = req.body;
+
+        if (!sensor_id || !status) {
+          res.status(400).json({ error: 'Missing sensor_id or status' });
+          return;
+        }
+
+        try {
+          const query = `
+              UPDATE sensors
+              SET status = $1
+              WHERE sensor_id = $2
+          `;
+          await pool.query(query, [status, sensor_id]);
+          res.status(200).json({ message: 'Status updated successfully' });
+        } catch (error) {
+          console.error('Error updating sensor status:', error);
+          res.status(500).json({ error: 'Internal server error' });
+        }
+      }
+    );
+
+
 export default router;
