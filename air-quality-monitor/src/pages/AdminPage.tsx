@@ -141,7 +141,7 @@ const AdminPage: React.FC = () => {
                   <p className="text-2xl font-bold text-green-600">{activeSensors}</p>
                 </div>
                 <div className="p-3 bg-green-100 rounded-full">
-                  <CheckCircle className="h-6 w-6 text-green-600" />
+                  <CheckCircle className="h-5 w-6 text-green-600" />
                 </div>
               </div>
             </div>
