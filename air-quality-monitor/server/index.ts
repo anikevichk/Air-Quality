@@ -9,6 +9,8 @@ import alertsRoutes from './routes/alerts';
 import thresholds from "./routes/thresholds";
 import aggregatesRouter from "./routes/aggregates";
 import adminRoutes from './routes/admin';
+import statistics from './routes/statistics';
+import pollutantsRouter from './routes/pollutants';
 
 const app = express();
 const PORT = 3001;
@@ -25,6 +27,8 @@ app.use("/alerts", alertsRoutes);
 app.use("/pollutants", thresholds);
 app.use("/aggregates", aggregatesRouter);
 app.use('/admin', adminRoutes);
+app.use('/statistics',statistics);
+app.use('/pollutants',pollutantsRouter);
 
 
 app.listen(PORT, () => {

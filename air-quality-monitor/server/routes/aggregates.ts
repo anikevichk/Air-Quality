@@ -40,7 +40,7 @@ router.get(
             if (date) {
                 const query = `
                     SELECT 
-                        id AS aggregate_id, 
+                        aggregate_id, 
                         sensor_id, 
                         pollutant_id, 
                         date, 

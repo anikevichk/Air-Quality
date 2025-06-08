@@ -31,6 +31,12 @@ function TopBar() {
             Główna
           </a>
           <a
+              href="/statistics"
+              className="text-gray-600 hover:text-green-700 transition-colors"
+          >
+            Statystyka
+          </a>
+          <a
             href="/admin"
             className="text-gray-600 hover:text-green-700 transition-colors"
           >
@@ -53,6 +59,18 @@ function TopBar() {
               className="text-gray-600 hover:text-green-700 transition-colors"
             >
               Główna
+            </a>
+            <a
+                href="/statistics"
+                className="text-gray-600 hover:text-green-700 transition-colors"
+            >
+              Statystyka
+            </a>
+            <a
+                href="/statistics"
+                className="text-gray-600 hover:text-green-700 transition-colors"
+            >
+              Statystyka
             </a>
             <a
               href="/admin"
