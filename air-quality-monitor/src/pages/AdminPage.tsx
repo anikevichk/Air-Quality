@@ -376,7 +376,7 @@ const AdminPage: React.FC = () => {
                         </div>
                         <h3 className="text-lg font-semibold text-gray-800">Usuń typ zanieczyszczenia</h3>
                       </div>
-                      <div className="flex gap-4">
+                      <div className="flex gap-12 relative">
                         <div className="flex-1 max-w-sm">
                           <label className="block text-sm font-medium text-gray-700 mb-2">Kod do usunięcia</label>
                           <input
@@ -384,7 +384,7 @@ const AdminPage: React.FC = () => {
                               placeholder="Wpisz kod typu do usunięcia"
                               value={deleteCode}
                               onChange={(e) => setDeleteCode(e.target.value)}
-                              className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                              className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
                           />
                         </div>
                         <div className="flex items-end">
