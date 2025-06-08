@@ -153,7 +153,7 @@ const AdminPage: React.FC = () => {
                   <p className="text-2xl font-bold text-red-500">{inactiveSensors}</p>
                 </div>
                 <div className="p-3 bg-red-100 rounded-full">
-                  <XCircle className="h-6 w-6 text-red-500" />
+                  <XCircle className="h-5 w-6 text-red-500" />
                 </div>
               </div>
             </div>
@@ -165,7 +165,7 @@ const AdminPage: React.FC = () => {
                   <p className="text-2xl font-bold text-blue-600">{sensors.length}</p>
                 </div>
                 <div className="p-3 bg-blue-100 rounded-full">
-                  <Activity className="h-6 w-6 text-blue-600" />
+                  <Activity className="h-5 w-6 text-blue-600" />
                 </div>
               </div>
             </div>
