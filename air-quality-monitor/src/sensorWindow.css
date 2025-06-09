@@ -87,3 +87,66 @@
 .date-slider {
     width: 80%;
 }
+
+input[type="range"] {
+  -webkit-appearance: none;
+  width: 90%;
+  height: 6px;
+  background: #14532d;
+  border-radius: 3px;
+  outline: none;
+  margin: 8px 0;
+}
+
+/* Chrome, Safari, Opera */
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  background: #15803d;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid white;
+}
+
+/* Firefox */
+input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  background: #14532d;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid white;
+}
+
+.daily-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 8px;
+}
+.daily-stats span {
+  white-space: nowrap;
+}
+
+
+.date-slider-container {
+    margin-top: 16px;
+    text-align: center;
+}
+
+.date-info {
+    margin-bottom: 8px;
+    font-weight: 500;
+}
+
+.slider-wrapper {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 8px;
+}
+
+.selected-date {
+    margin-left: 8px;
+}
+
