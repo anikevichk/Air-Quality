@@ -227,10 +227,10 @@ const AdminPage: React.FC = () => {
                     </div>
 
                     {/* Sensors Table */}
-                    <div className="bg-gray-50 rounded-lg overflow-hidden">
-                      <div className="overflow-x-auto">
+                     <div className="overflow-x-auto">
+                      <div className="max-h-[500px] overflow-y-auto">
                         <table className="min-w-full">
-                          <thead className="bg-gray-100">
+                          <thead className="bg-gray-100 sticky top-0">
                           <tr>
                             <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                               ID Czujnika
@@ -246,19 +246,19 @@ const AdminPage: React.FC = () => {
                             </th>
                           </tr>
                           </thead>
-                          <tbody className="bg-white divide-y divide-gray-200">
-                          {[...sensors]
-                              .sort((a, b) => {
-                                if (a.status === "active" && b.status !== "active") return -1
-                                if (a.status !== "active" && b.status === "active") return 1
-                                return a.sensor_id - b.sensor_id
-                              })
-                              .map((sensor) => (
+                            <tbody className="bg-white divide-y divide-gray-200">
+                              {[...sensors]
+                                .sort((a, b) => {
+                                  if (a.status === "active" && b.status !== "active") return -1;
+                                  if (a.status !== "active" && b.status === "active") return 1;
+                                  return a.sensor_id - b.sensor_id;
+                                })
+                                .map((sensor) => (
                                   <tr
-                                      key={sensor.sensor_id}
-                                      className={`hover:bg-gray-50 transition-colors ${
-                                          sensor.status === "inactive" ? "opacity-60" : ""
-                                      }`}
+                                    key={sensor.sensor_id}
+                                    className={`hover:bg-gray-50 transition-colors ${
+                                      sensor.status === "inactive" ? "opacity-60" : ""
+                                    }`}
                                   >
                                     <td className="px-6 py-4 whitespace-nowrap">
                                       <div className="flex items-center">
@@ -307,12 +307,12 @@ const AdminPage: React.FC = () => {
                                       </button>
                                     </td>
                                   </tr>
-                              ))}
-                          </tbody>
-                        </table>
+                                ))}
+                            </tbody>
+                          </table>
+                        </div>
                       </div>
                     </div>
-                  </div>
               )}
 
               {activeTab === "pollutants" && (
