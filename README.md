@@ -1,10 +1,10 @@
 ## TODO
 
 - [ ] Opracowanie modelu pojęciowego (E-R)
-- [x] Opracowanie relacyjnego modelu logicznego na podstawie modelu pojęciowego
-- [ ] Zaprojektowanie funkcjonalności aplikacji:  
-  - [ ] części operacyjnej (transakcyjnej)  
-  - [ ] części analityczno-raportowej
+- [ ] Opracowanie relacyjnego modelu logicznego na podstawie modelu pojęciowego
+- [x] Zaprojektowanie funkcjonalności aplikacji:  
+  - [x] części operacyjnej (transakcyjnej)  
+  - [x] części analityczno-raportowej
 - [x] Optymalizacja modelu logicznego (denormalizacja dla wydajności)
 - [ ] Opracowanie funkcjonalności na poziomie bazy danych (triggery, procedury składowane)
 - [x] Dobór technologii bazodanowej, instalacja i konfiguracja środowiska

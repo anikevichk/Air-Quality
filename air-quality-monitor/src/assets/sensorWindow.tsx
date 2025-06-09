@@ -76,24 +76,31 @@ const SensorModal = ({ marker, onClose }: Props) => {
         setAvailableDates(dates);
         if (dates.length > 0) {
           setSelectedDateIndex(0);
-          fetchDailyData(dates[0]);
         }
       })
       .catch((err) => console.error(err));
   }, [marker.sensor_id]);
 
+  useEffect(() => {
+    if (availableDates.length > 0) {
+      fetchDailyData(availableDates[selectedDateIndex]);
+    }
+  }, [availableDates, selectedDateIndex]);
+
   const fetchDailyData = (date: string) => {
     fetch(`http://localhost:3001/aggregates/${marker.sensor_id}?date=${date}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.length > 0) {
-          setDailyData(data[0]);
-        } else {
-          setDailyData(null);
-        }
-      })
-      .catch((err) => console.error(err));
+        .then(res => res.json())
+        .then(data => {
+          const record = Array.isArray(data) ? data[0] : data;
+          if (record && record.avg_value != null) {
+            setDailyData(record);
+          } else {
+            setDailyData(null);
+          }
+        })
+        .catch(err => console.error(err));
   };
+
 
   const chartData = measurements
     .slice()
@@ -288,35 +295,46 @@ const SensorModal = ({ marker, onClose }: Props) => {
             </div>
 
             {availableDates.length > 0 && (
-              <div style={{ marginTop: "16px" }}>
-                <label htmlFor="date-slider">Wybierz datę:</label>
-                <input
-                  type="range"
-                  id="date-slider"
-                  min={0}
-                  max={availableDates.length - 1}
-                  step={1}
-                  value={selectedDateIndex}
-                  onChange={(e) => {
-                    const index = parseInt(e.target.value, 10);
-                    setSelectedDateIndex(index);
-                    fetchDailyData(availableDates[index]);
-                  }}
-                />
-                <div>Data: {availableDates[selectedDateIndex]}</div>
-                {dailyData && (
-                  <div>
-                    <p>
-                      <strong>Średnia:</strong> {dailyData.avg_value}
-                    </p>
-                    <p>
-                      <strong>Maksimum:</strong> {dailyData.max_value}
-                    </p>
-                    <p>
-                      <strong>Minimum:</strong> {dailyData.min_value}
-                    </p>
+                <div className="date-slider-container">
+                  <div className="date-info">
+                    <label htmlFor="date-slider">Wybierz datę:</label>
+                    {(() => {
+                      const raw = availableDates[selectedDateIndex];
+                      const formatted = new Date(raw).toLocaleDateString("pl-PL", {
+                        day: "2-digit",
+                        month: "2-digit",
+                        year: "numeric",
+                      });
+                      return <span className="selected-date"> {formatted}</span>;
+                    })()}
                   </div>
+
+                  <div className="slider-wrapper">
+                    <input
+                        type="range"
+                        id="date-slider"
+                        min={0}
+                        max={availableDates.length - 1}
+                        step={1}
+                        value={selectedDateIndex}
+                        onChange={(e) => {
+                          const idx = parseInt(e.target.value, 10);
+                          setSelectedDateIndex(idx);
+                          fetchDailyData(availableDates[idx]);
+                        }}
+                    />
+                  </div>
+
+                  {dailyData && (
+                      <div className="daily-stats">
+                        <span><strong>Minimum:</strong> {dailyData.min_value}</span>
+                        <span><strong>Średnia:</strong> {dailyData.avg_value}</span>
+                        <span><strong>Maksimum:</strong> {dailyData.max_value}</span>
+                      </div>
+
+
                 )}
+
               </div>
             )}
           </>
