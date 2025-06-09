@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import TopBar from '../assets/header';
 import { fetchPollutants, fetchTopCities } from '../api/statistics';
 import type { TopCity, Pollutant } from '../api/statistics';
+import ExceedanceHeatmap from '../components/ExceedanceHeatmap';
 
 const TopCities: React.FC = () => {
     const [cities, setCities]       = useState<TopCity[]>([]);
@@ -55,7 +56,6 @@ const TopCities: React.FC = () => {
                                 key={city}
                                 className="relative bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-2xl transition-shadow"
                             >
-                                {/* Numeracja */}
                                 <div className="absolute top-0 left-0 bg-green-800 text-white text-lg font-bold w-8 h-8 flex items-center justify-center rounded-br-lg">
                                     {idx + 1}
                                 </div>
@@ -72,6 +72,13 @@ const TopCities: React.FC = () => {
                         ))}
                     </ul>
                 )}
+
+                <section className="mt-12">
+                    <h1 className="text-4xl font-extrabold text-green-800 mb-6">
+                        Mapa przekroczeń z ostatnich 7 dni
+                    </h1>
+                    <ExceedanceHeatmap pollutant={selected} days={7} />
+                </section>
             </div>
         </>
     );
