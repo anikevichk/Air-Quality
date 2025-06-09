@@ -90,3 +90,29 @@ BEGIN
             min_value = EXCLUDED.min_value;
 END;
 $$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION prevent_duplicate_measurement()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM measurements
+        WHERE sensor_id = NEW.sensor_id
+          AND pollutant_id = NEW.pollutant_id
+          AND timestamp = NEW.timestamp
+          AND value = NEW.value
+    ) THEN
+        RAISE EXCEPTION 'Duplicate measurement detected for sensor_id %, pollutant_id %, timestamp %, value %.',
+            NEW.sensor_id, NEW.pollutant_id, NEW.timestamp, NEW.value;
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trigger_prevent_duplicate_measurement ON measurements;
+
+CREATE TRIGGER trigger_prevent_duplicate_measurement
+BEFORE INSERT ON measurements
+FOR EACH ROW
+EXECUTE FUNCTION prevent_duplicate_measurement();
