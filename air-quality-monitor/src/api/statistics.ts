@@ -12,10 +12,30 @@ export interface Pollutant {
     name: string;
 }
 
+// Одна точка для heatmap превышений
+export interface ExceedanceHeatmapPoint {
+    lon: number;
+    lat: number;
+    days_exceeded: number;
+    total_days: number;
+    pct_exceeded: number;
+}
+
 export const fetchPollutants = () =>
     axios.get<Pollutant[]>(`${API}/pollutants`).then(r => r.data);
 
 export const fetchTopCities = (pollutant: string) =>
     axios
         .get<TopCity[]>(`${API}/statistics`, { params: { pollutant } })
-        .then(r => r.data);
+        .then(res => res.data);
+
+export const fetchExceedanceHeatmap = (
+    pollutant: string,
+    days: number = 7
+): Promise<ExceedanceHeatmapPoint[]> =>
+    axios
+        .get<ExceedanceHeatmapPoint[]>(
+            `${API}/statistics/exceedance-heatmap`,
+            { params: { pollutant, days } }
+        )
+        .then(res => res.data);
