@@ -11,9 +11,9 @@ load_dotenv(BASE_DIR / ".env.local")
 
 def _conn():
     return psycopg2.connect(
-        dbname=os.getenv("DB_NAME", "testing"), #delete before commit
-        user=os.getenv("DB_USER", "postgres"), #delete before commit
-        password=os.getenv("DB_PASSWORD", "1111"), #delete before commit
+        dbname=os.getenv("DB_NAME"),
+        user=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
         host=os.getenv("DB_HOST", "localhost"),
         port=os.getenv("DB_PORT", 5432),
     )
