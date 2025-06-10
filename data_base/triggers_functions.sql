@@ -116,3 +116,21 @@ CREATE TRIGGER trigger_prevent_duplicate_measurement
 BEFORE INSERT ON measurements
 FOR EACH ROW
 EXECUTE FUNCTION prevent_duplicate_measurement();
+
+CREATE OR REPLACE FUNCTION prevent_low_alerts()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.value < NEW.threshold THEN
+        RAISE EXCEPTION 'Cannot insert alert: value (%) is less than threshold (%)', NEW.value, NEW.threshold;
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_prevent_low_alerts ON alerts;
+
+CREATE TRIGGER trg_prevent_low_alerts
+BEFORE INSERT ON alerts
+FOR EACH ROW
+EXECUTE FUNCTION prevent_low_alerts();
