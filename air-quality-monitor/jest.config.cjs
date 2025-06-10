@@ -1,9 +1,9 @@
 module.exports = {
   preset: 'ts-jest',
-  testEnvironment: 'jsdom',
-  moduleNameMapper: {
-    '\\.(css|scss)$': 'identity-obj-proxy',
-    '^@/(.*)$': '<rootDir>/src/$1',
-  },
-  setupFilesAfterEnv: ['@testing-library/jest-dom'],
+  testEnvironment: 'node',
+
+  roots: ['<rootDir>/src/api'],
+  testMatch: ['**/__tests__/**/*.test.ts'],
+
+  moduleFileExtensions: ['ts', 'js', 'json', 'node'],
 };
