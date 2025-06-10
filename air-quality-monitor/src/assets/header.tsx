@@ -1,6 +1,13 @@
 import { Menu, Wind, X } from "lucide-react";
 import { useState } from "react";
 
+const navLinks = [
+  { href: "/home", label: "Główna" },
+  { href: "/statistics", label: "Statystyka" },
+  { href: "/admin", label: "Zarządzaj danymi" },
+  { href: "/about", label: "O nas" },
+];
+
 function TopBar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -24,66 +31,31 @@ function TopBar() {
 
         {/* Desktop navigation */}
         <div className="hidden md:flex items-center gap-6">
-          <a
-            href="home"
-            className="text-gray-600 hover:text-green-700 transition-colors"
-          >
-            Główna
-          </a>
-          <a
-              href="/statistics"
+          {navLinks.map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
               className="text-gray-600 hover:text-green-700 transition-colors"
-          >
-            Statystyka
-          </a>
-          <a
-            href="/admin"
-            className="text-gray-600 hover:text-green-700 transition-colors"
-          >
-            Zarządzaj danymi
-          </a>
-          <a
-            href="about"
-            className="text-gray-600 hover:text-green-700 transition-colors"
-          >
-            O nas
-          </a>
+            >
+              {link.label}
+            </a>
+          ))}
         </div>
       </nav>
 
+      {/* Mobile menu */}
       {isMenuOpen && (
         <div className="md:hidden mt-4 py-4 border-t border-gray-200">
           <div className="flex flex-col gap-4">
-            <a
-              href="home"
-              className="text-gray-600 hover:text-green-700 transition-colors"
-            >
-              Główna
-            </a>
-            <a
-                href="/statistics"
+            {navLinks.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
                 className="text-gray-600 hover:text-green-700 transition-colors"
-            >
-              Statystyka
-            </a>
-            <a
-                href="/statistics"
-                className="text-gray-600 hover:text-green-700 transition-colors"
-            >
-              Statystyka
-            </a>
-            <a
-              href="/admin"
-              className="text-gray-600 hover:text-green-700 transition-colors"
-            >
-              Zarządzaj danymi
-            </a>
-            <a
-              href="about"
-              className="text-gray-600 hover:text-green-700 transition-colors"
-            >
-              O nas
-            </a>
+              >
+                {link.label}
+              </a>
+            ))}
           </div>
         </div>
       )}

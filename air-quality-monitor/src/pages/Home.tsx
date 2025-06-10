@@ -7,7 +7,6 @@ import { Search, MapPin, Wind, Sun, Map, X } from "lucide-react"
 import GMap from "../assets/map"
 import { useJsApiLoader } from "@react-google-maps/api"
 import TopBar from "../assets/header.tsx";
-// eslint-disable-next-line @typescript-eslint/no-unused-expressions
 import.meta.env.VITE_GOOGLE_MAPS_API_KEY
 import { fetchSensorsByCity, fetchCitiesList } from "../api/search";
 import {fetchAlertsByCity} from "../api/alerts";
@@ -107,9 +106,7 @@ const Home = () => {
             try {
                 const alerts = await fetchAlertsByCity(selectedSensor.city);
 
-                // Групуємо попередження за типом забруднення
                 const alertsByPollutant = alerts.reduce((acc: Record<string, Alert>, alert: Alert) => {
-                    // Беремо останнє попередження для кожного типу
                     if (!acc[alert.pollutant_code] ||
                         new Date(alert.timestamp) > new Date(acc[alert.pollutant_code].timestamp)) {
                         acc[alert.pollutant_code] = alert;
@@ -132,8 +129,6 @@ const Home = () => {
             try {
                 const data = await fetchAllThresholds();
                 console.log("Fetched thresholds:", data);
-                // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-                // @ts-expect-error
                 setThresholds(data);
             } catch (error) {
                 console.error("Error loading thresholds:", error);
@@ -213,7 +208,6 @@ const Home = () => {
             console.log('Received sensor data:', selectedSensor);
 
             if (sensorsData) {
-                // Якщо sensorsData - це масив
                 if (Array.isArray(sensorsData) && sensorsData.length > 0) {
 
                     const firstValidSensor = sensorsData.find(s =>
@@ -250,7 +244,7 @@ const Home = () => {
     return (
         <div className="container mx-auto px-4 py-8">
             <TopBar />
-            {/* Заголовок і пошук */}
+
             <div className="mb-8">
                 <h1 className="text-4xl font-bold text-green-800 mb-6">Jakość powietrza w Polsce</h1>
 
@@ -291,7 +285,6 @@ const Home = () => {
                 </form>
             </div>
 
-            {/* Інформація про якість повітря */}
             {isLoading ? (
                 <div className="flex justify-center items-center py-12">
                     <div className="h-8 w-8 border-4 border-green-500 border-t-transparent rounded-full animate-spin"></div>
@@ -337,7 +330,6 @@ const Home = () => {
                             </p>
                         </div>
 
-                        {/* Додаємо відображення інших показників */}
                         <div className="grid grid-cols-3 gap-4">
                             <div className="bg-gray-50 p-4 rounded-lg">
                                 <div className="flex items-center text-gray-500 mb-2">
@@ -502,7 +494,6 @@ const Home = () => {
                 </div>
             )}
 
-            {/* Рекомендації */}
             <div className="mt-12">
                 <h2 className="text-2xl font-bold text-green-800 mb-6">Zalecenia zdrowotne</h2>
 
