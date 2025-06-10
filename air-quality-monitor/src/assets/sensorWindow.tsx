@@ -72,7 +72,8 @@ const SensorModal = ({ marker, onClose }: Props) => {
     fetch(`http://localhost:3001/aggregates/${marker.sensor_id}`)
       .then((res) => res.json())
       .then((data) => {
-        const dates = data.map((row: any) => row.date);
+        const allDates = data.map((row: any) => row.date);
+        const dates = allDates.slice(1);
         setAvailableDates(dates);
         if (dates.length > 0) {
           setSelectedDateIndex(0);
@@ -114,6 +115,7 @@ const SensorModal = ({ marker, onClose }: Props) => {
         month: "2-digit",
         hour: "2-digit",
         minute: "2-digit",
+        timeZone: 'UTC'
       }),
       value: m.value,
     }));
@@ -304,6 +306,7 @@ const SensorModal = ({ marker, onClose }: Props) => {
                         day: "2-digit",
                         month: "2-digit",
                         year: "numeric",
+                        timeZone: 'UTC'
                       });
                       return <span className="selected-date"> {formatted}</span>;
                     })()}
