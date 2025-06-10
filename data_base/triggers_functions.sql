@@ -66,22 +66,19 @@ CREATE TRIGGER trigger_check_pollutant_threshold
     FOR EACH ROW
 EXECUTE FUNCTION check_pollutant_threshold();
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_daily_aggregates_unique
-    ON daily_aggregates(sensor_id, pollutant_id, date);
-
 CREATE OR REPLACE FUNCTION calculate_daily_aggregates()
     RETURNS void AS $$
 BEGIN
     INSERT INTO daily_aggregates (sensor_id, pollutant_id, date, avg_value, max_value, min_value)
     SELECT
-        m.sensor_id,
-        m.pollutant_id,
-        date_trunc('day', m.timestamp)::date AS date,
-        AVG(m.value),
-        MAX(m.value),
-        MIN(m.value)
-    FROM measurements m
-    GROUP BY m.sensor_id, m.pollutant_id, date_trunc('day', m.timestamp)::date
+        sensor_id,
+        pollutant_id,
+        (timestamp AT TIME ZONE 'UTC')::date AS date,
+        AVG(value),
+        MAX(value),
+        MIN(value)
+    FROM measurements
+    GROUP BY sensor_id, pollutant_id, date
     ON CONFLICT (sensor_id, pollutant_id, date)
         DO UPDATE
         SET

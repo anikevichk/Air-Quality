@@ -68,6 +68,8 @@ CREATE TABLE daily_aggregates (
 CREATE INDEX idx_measurements_timestamp ON measurements (timestamp);
 CREATE INDEX idx_measurements_sensor_id ON measurements (sensor_id);
 CREATE INDEX idx_measurements_pollutant_id ON measurements (pollutant_id);
+CREATE INDEX ON measurements (sensor_id, pollutant_id, timestamp);
+
 
 TRUNCATE TABLE
     daily_aggregates,
@@ -78,4 +80,3 @@ TRUNCATE TABLE
     pollutant_thresholds,
     pollutant_types
 CASCADE;
-
