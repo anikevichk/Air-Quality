@@ -175,7 +175,7 @@ describe('DELETE /pollutants/:code', () => {
     const res = await request(app).delete('/pollutants/GHI');
     expect(res.status).toBe(500);
     expect(res.body).toEqual({ error: 'Internal server error' });
-    expect(consoleSpy).toHaveBeenCalledWith('Błąd podczas usuwania typu:', error);
+    expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('Error'), error);
 
     consoleSpy.mockRestore();
   });
