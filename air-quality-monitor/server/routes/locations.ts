@@ -50,8 +50,8 @@ router.get("/", async (_, res) => {
 
         res.json(result.rows)
     } catch (err) {
-        console.error("Ошибка при получении координат:", err)
-        res.status(500).json({ error: "Ошибка при загрузке данных" })
+        console.error("Error getting coordinates:", err)
+        res.status(500).json({ error: "Error loading data" })
     } finally {
         client.release()
     }
