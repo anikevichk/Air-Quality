@@ -334,6 +334,7 @@ const SensorModal = ({ marker, onClose }: Props) => {
                         setSelectedDateIndex(idx);
                         fetchDailyData(availableDates[idx]);
                       }}
+                      className="max-w-sm"
                   />
 
                   {dailyData && (

@@ -38,8 +38,8 @@ router.get("/", async (_, res) => {
 
         res.json(result.rows)
     } catch (err) {
-        console.error("Błąd podczas pobierania współrzędnych:", err);
-        res.status(500).json({ error: "Błąd podczas ładowania danych" });
+        console.error("Error getting coordinates:", err)
+        res.status(500).json({ error: "Error loading data" })
     } finally {
         client.release()
     }
