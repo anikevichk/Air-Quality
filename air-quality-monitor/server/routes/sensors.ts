@@ -1,10 +1,8 @@
 import { Router, type Request, type Response } from 'express';
 import { getPool } from '../db';
 
-
 const router = Router();
 const pool = getPool();
-
 
 interface Sensor {
     info: string | null;
@@ -22,7 +20,7 @@ interface Sensor {
     co: number;
     so2: number;
 
-    latest_timestamp: string | null; // або `Date`, якщо ти парсиш це у Date
+    latest_timestamp: string | null;
 }
 
 interface CityQuery {
@@ -32,7 +30,7 @@ interface CityQuery {
 router.get(
     '/by-city',
     async (
-        req: Request<{}, {}, {}, CityQuery>,
+        req: Request<unknown, unknown, unknown, CityQuery>,
         res: Response<Sensor[]>
     ): Promise<void> => {
         const { city } = req.query;
@@ -44,6 +42,7 @@ router.get(
 
         try {
             const query = `
+                -- dialect: postgresql
                 WITH latest_measurements AS (
                     SELECT
                         l.city,
@@ -110,6 +109,7 @@ router.get(
     async (_req: Request, res: Response<string[]>): Promise<void> => {
         try {
             const { rows } = await pool.query<{ city: string }>(`
+                -- dialect: postgresql
                 SELECT DISTINCT city
                 FROM locations
                 ORDER BY city
@@ -126,7 +126,7 @@ router.get(
     router.patch(
       '/:sensor_id',
       async (
-        req: Request<{ sensor_id: string }, {}, { status: string }>,
+        req: Request<{ sensor_id: string }, unknown, { status: string }>,
         res: Response
       ): Promise<void> => {
         const { sensor_id } = req.params;
@@ -139,6 +139,7 @@ router.get(
 
         try {
           const query = `
+              -- dialect: postgresql
               UPDATE sensors
               SET status = $1
               WHERE sensor_id = $2
