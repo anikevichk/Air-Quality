@@ -55,32 +55,42 @@ const SensorModal = ({ marker, onClose }: Props) => {
   useEffect(() => {
     if (!marker.sensor_id) return;
 
-    // Fetch measurements
     setLoading(true);
+    // 1. Запрос измерений
     fetch(`http://localhost:3001/measurements/${marker.sensor_id}`)
-      .then((res) => res.json())
-      .then((data) => {
-        setMeasurements(data);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error(err);
-        setLoading(false);
-      });
+        .then((r) => r.json())
+        .then((meas: Measurement[]) => {
+          setMeasurements(meas);
+          setLoading(false);
 
-    // Fetch available dates for slider
-    fetch(`http://localhost:3001/aggregates/${marker.sensor_id}`)
-      .then((res) => res.json())
-      .then((data) => {
-        const allDates = data.map((row: any) => row.date);
-        const dates = allDates.slice(1);
-        setAvailableDates(dates);
-        if (dates.length > 0) {
-          setSelectedDateIndex(0);
-        }
-      })
-      .catch((err) => console.error(err));
+          // Извлечь уникальные даты из измерений
+          const measDates = Array.from(
+              new Set(meas.map((m) => m.timestamp.slice(0, 10)))
+          );
+
+          // 2. Запрос агрегатов
+          fetch(`http://localhost:3001/aggregates/${marker.sensor_id}`)
+              .then((r) => r.json())
+              .then((agg: DailyAggregate[]) => {
+                // Даты из агрегатов
+                const aggDates = agg.map((a) => a.date.slice(0, 10));
+
+                // Объединяем и сортируем (по возрастанию)
+                const allDates = Array.from(
+                    new Set([...aggDates, ...measDates])
+                ).sort(
+                    (a, b) =>
+                        new Date(a).getTime() - new Date(b).getTime()
+                );
+                const dates = allDates.slice(1);
+                setAvailableDates(dates);
+                // по умолчанию — самая свежая
+                setSelectedDateIndex(dates.length - 1);
+              });
+        })
+        .catch(console.error);
   }, [marker.sensor_id]);
+
 
   useEffect(() => {
     if (availableDates.length > 0) {
@@ -99,7 +109,7 @@ const SensorModal = ({ marker, onClose }: Props) => {
             setDailyData(null);
           }
         })
-        .catch(err => console.error(err));
+        .catch(err => console(err));
   };
 
 
@@ -312,30 +322,27 @@ const SensorModal = ({ marker, onClose }: Props) => {
                     })()}
                   </div>
 
-                  <div className="slider-wrapper">
-                    <input
-                        type="range"
-                        id="date-slider"
-                        min={0}
-                        max={availableDates.length - 1}
-                        step={1}
-                        value={selectedDateIndex}
-                        onChange={(e) => {
-                          const idx = parseInt(e.target.value, 10);
-                          setSelectedDateIndex(idx);
-                          fetchDailyData(availableDates[idx]);
-                        }}
-                    />
-                  </div>
+                  <input
+                      type="range"
+                      id="date-slider"
+                      min={0}
+                      max={availableDates.length - 1}
+                      step={1}
+                      value={selectedDateIndex}
+                      onChange={(e) => {
+                        const idx = Number(e.target.value);
+                        setSelectedDateIndex(idx);
+                        fetchDailyData(availableDates[idx]);
+                      }}
+                  />
 
                   {dailyData && (
                       <div className="daily-stats">
                         <span><strong>Minimum:</strong> {dailyData.min_value}</span>
-                        <span><strong>Średnia:</strong> {dailyData.avg_value}</span>
+                        <span>
+                        <strong>Średnia:</strong>{" "}{dailyData.avg_value.toFixed(1)}</span>
                         <span><strong>Maksimum:</strong> {dailyData.max_value}</span>
                       </div>
-
-
                 )}
 
               </div>
