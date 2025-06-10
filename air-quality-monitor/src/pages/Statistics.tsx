@@ -75,7 +75,7 @@ const TopCities: React.FC = () => {
 
                 <section className="mt-12">
                     <h1 className="text-4xl font-extrabold text-green-800 mb-6">
-                        Mapa przekroczeń z ostatnich 7 dni
+                        Mapa zanieczyszczeń z ostatnich 7 dni
                     </h1>
                     <ExceedanceHeatmap pollutant={selected} days={7} />
                 </section>

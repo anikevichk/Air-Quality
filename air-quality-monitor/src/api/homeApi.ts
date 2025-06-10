@@ -1,6 +1,5 @@
 import axios from "axios";
-
-const API_BASE_URL = "http://localhost:3001"; // Заміни на свій бекенд
+import { API_BASE_URL } from "./config";
 
 export const fetchAirQuality = async () => {
     try {

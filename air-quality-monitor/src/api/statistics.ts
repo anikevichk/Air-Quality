@@ -1,6 +1,5 @@
-import axios from 'axios';
-
-const API = 'http://localhost:3001';
+import axios from "axios";
+import { API_BASE_URL } from "./config";
 
 export interface TopCity {
     city: string;
@@ -12,7 +11,6 @@ export interface Pollutant {
     name: string;
 }
 
-// Одна точка для heatmap превышений
 export interface ExceedanceHeatmapPoint {
     lon: number;
     lat: number;
@@ -21,21 +19,24 @@ export interface ExceedanceHeatmapPoint {
     pct_exceeded: number;
 }
 
-export const fetchPollutants = () =>
-    axios.get<Pollutant[]>(`${API}/pollutants`).then(r => r.data);
+export const fetchPollutants = async (): Promise<Pollutant[]> => {
+    const response = await axios.get(`${API_BASE_URL}/pollutants`);
+    return response.data;
+};
 
-export const fetchTopCities = (pollutant: string) =>
-    axios
-        .get<TopCity[]>(`${API}/statistics`, { params: { pollutant } })
-        .then(res => res.data);
+export const fetchTopCities = async (pollutant: string): Promise<TopCity[]> => {
+    const response = await axios.get(`${API_BASE_URL}/statistics`, {
+        params: { pollutant }
+    });
+    return response.data;
+};
 
-export const fetchExceedanceHeatmap = (
+export const fetchExceedanceHeatmap = async (
     pollutant: string,
     days: number = 7
-): Promise<ExceedanceHeatmapPoint[]> =>
-    axios
-        .get<ExceedanceHeatmapPoint[]>(
-            `${API}/statistics/exceedance-heatmap`,
-            { params: { pollutant, days } }
-        )
-        .then(res => res.data);
+): Promise<ExceedanceHeatmapPoint[]> => {
+    const response = await axios.get(`${API_BASE_URL}/statistics/exceedance-heatmap`, {
+        params: { pollutant, days }
+    });
+    return response.data;
+};

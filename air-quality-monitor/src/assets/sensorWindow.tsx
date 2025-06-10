@@ -44,10 +44,11 @@ type Props = {
   onClose: () => void;
 };
 
+const API_BASE_URL = "http://localhost:3001";
+
 const SensorModal = ({ marker, onClose }: Props) => {
   const [measurements, setMeasurements] = useState<Measurement[]>([]);
   const [loading, setLoading] = useState(true);
-
   const [availableDates, setAvailableDates] = useState<string[]>([]);
   const [selectedDateIndex, setSelectedDateIndex] = useState(0);
   const [dailyData, setDailyData] = useState<DailyAggregate | null>(null);
@@ -55,42 +56,39 @@ const SensorModal = ({ marker, onClose }: Props) => {
   useEffect(() => {
     if (!marker.sensor_id) return;
 
-    setLoading(true);
-    // 1. Запрос измерений
-    fetch(`http://localhost:3001/measurements/${marker.sensor_id}`)
-        .then((r) => r.json())
-        .then((meas: Measurement[]) => {
-          setMeasurements(meas);
-          setLoading(false);
+    const fetchData = async () => {
+      try {
+        setLoading(true);
 
-          // Извлечь уникальные даты из измерений
-          const measDates = Array.from(
-              new Set(meas.map((m) => m.timestamp.slice(0, 10)))
-          );
+        // Fetch measurements
+        const measResponse = await fetch(`${API_BASE_URL}/measurements/${marker.sensor_id}`);
+        const meas: Measurement[] = await measResponse.json();
+        setMeasurements(meas);
+        setLoading(false);
 
-          // 2. Запрос агрегатов
-          fetch(`http://localhost:3001/aggregates/${marker.sensor_id}`)
-              .then((r) => r.json())
-              .then((agg: DailyAggregate[]) => {
-                // Даты из агрегатов
-                const aggDates = agg.map((a) => a.date.slice(0, 10));
+        // Extract dates from measurements
+        const measDates = Array.from(new Set(meas.map((m) => m.timestamp.slice(0, 10))));
 
-                // Объединяем и сортируем (по возрастанию)
-                const allDates = Array.from(
-                    new Set([...aggDates, ...measDates])
-                ).sort(
-                    (a, b) =>
-                        new Date(a).getTime() - new Date(b).getTime()
-                );
-                const dates = allDates.slice(1);
-                setAvailableDates(dates);
-                // по умолчанию — самая свежая
-                setSelectedDateIndex(dates.length - 1);
-              });
-        })
-        .catch(console.error);
+        // Fetch aggregates
+        const aggResponse = await fetch(`${API_BASE_URL}/aggregates/${marker.sensor_id}`);
+        const agg: DailyAggregate[] = await aggResponse.json();
+        const aggDates = agg.map((a) => a.date.slice(0, 10));
+
+        // Combine and sort dates
+        const allDates = Array.from(new Set([...aggDates, ...measDates])).sort(
+          (a, b) => new Date(a).getTime() - new Date(b).getTime()
+        );
+
+        const dates = allDates.slice(1);
+        setAvailableDates(dates);
+        setSelectedDateIndex(dates.length - 1);
+      } catch (error) {
+        console.error(error);
+      }
+    };
+
+    fetchData();
   }, [marker.sensor_id]);
-
 
   useEffect(() => {
     if (availableDates.length > 0) {
@@ -98,34 +96,27 @@ const SensorModal = ({ marker, onClose }: Props) => {
     }
   }, [availableDates, selectedDateIndex]);
 
-  const fetchDailyData = (date: string) => {
-    fetch(`http://localhost:3001/aggregates/${marker.sensor_id}?date=${date}`)
-        .then(res => res.json())
-        .then(data => {
-          const record = Array.isArray(data) ? data[0] : data;
-          if (record && record.avg_value != null) {
-            setDailyData(record);
-          } else {
-            setDailyData(null);
-          }
-        })
-        .catch(err => console(err));
+  const fetchDailyData = async (date: string) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/aggregates/${marker.sensor_id}?date=${date}`);
+      const data: DailyAggregate[] | DailyAggregate = await response.json();
+      const record = Array.isArray(data) ? data[0] : data;
+      setDailyData(record && record.avg_value != null ? record : null);
+    } catch (error) {
+      console.error(error);
+    }
   };
-
 
   const chartData = measurements
     .slice()
-    .sort(
-      (a, b) =>
-        new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
-    )
+    .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())
     .map((m) => ({
       timestamp: new Date(m.timestamp).toLocaleString("pl-PL", {
         day: "2-digit",
         month: "2-digit",
         hour: "2-digit",
         minute: "2-digit",
-        timeZone: 'UTC'
+        timeZone: "UTC",
       }),
       value: m.value,
     }));
@@ -150,8 +141,7 @@ const SensorModal = ({ marker, onClose }: Props) => {
 
         <div className="pollutant-row">
           <span>
-            <strong>Zanieczyszczenie:</strong>{" "}
-            {marker.pollutant_code ?? "?"}
+            <strong>Zanieczyszczenie:</strong> {marker.pollutant_code ?? "?"}
           </span>
           <span style={{ marginLeft: "40px" }}>
             <strong>Poziom:</strong> {marker.value ?? "brak danych"}
@@ -166,33 +156,27 @@ const SensorModal = ({ marker, onClose }: Props) => {
           )}
           {marker.moderate_limit !== null && (
             <span className="limit-item">
-              <span className="dot yellow"></span> Umiarkowany:{" "}
-              {marker.moderate_limit}
+              <span className="dot yellow"></span> Umiarkowany: {marker.moderate_limit}
             </span>
           )}
           {marker.unhealthy_sensitive_limit !== null && (
             <span className="limit-item">
-              <span className="dot orange"></span> Wrażliwi:{" "}
-              {marker.unhealthy_sensitive_limit}
+              <span className="dot orange"></span> Wrażliwy: {marker.unhealthy_sensitive_limit}
             </span>
           )}
           {marker.unhealthy_limit !== null && (
             <span className="limit-item">
-              <span className="dot red"></span> Niezdrowy:{" "}
-              {marker.unhealthy_limit}
+              <span className="dot red"></span> Niezdrowy: {marker.unhealthy_limit}
             </span>
           )}
           {marker.hazardous_limit !== null && (
             <span className="limit-item">
-              <span className="dot darkred"></span> Niebezpieczny:{" "}
-              {marker.hazardous_limit}
+              <span className="dot darkred"></span> Niebezpieczny: {marker.hazardous_limit}
             </span>
           )}
         </div>
 
-        <h3 style={{ marginTop: "24px", color: "#14532d" }}>
-          Ostatnie pomiary:
-        </h3>
+        <h3 style={{ marginTop: "24px", color: "#14532d" }}>Ostatnie pomiary:</h3>
 
         {loading ? (
           <p>Ładowanie danych...</p>
@@ -203,12 +187,7 @@ const SensorModal = ({ marker, onClose }: Props) => {
             <div style={{ width: "100%", height: 300 }}>
               <ResponsiveContainer>
                 <LineChart data={chartData}>
-                  <XAxis
-                    dataKey="timestamp"
-                    angle={-35}
-                    textAnchor="end"
-                    height={60}
-                  />
+                  <XAxis dataKey="timestamp" angle={-35} textAnchor="end" height={60} />
                   <YAxis domain={[0, "dataMax + 10"]} />
                   <Tooltip
                     formatter={(value: number) => [`${value}`, "Poziom"]}
@@ -221,11 +200,7 @@ const SensorModal = ({ marker, onClose }: Props) => {
                       y={marker.good_limit}
                       stroke="#00cc00"
                       strokeDasharray="3 3"
-                      label={{
-                        value: "Dobry",
-                        position: "right",
-                        fill: "#00cc00",
-                      }}
+                      label={{ value: "Dobry", position: "right", fill: "#00cc00" }}
                     />
                   )}
                   {marker.moderate_limit !== null && (
@@ -233,11 +208,7 @@ const SensorModal = ({ marker, onClose }: Props) => {
                       y={marker.moderate_limit}
                       stroke="#cccc00"
                       strokeDasharray="3 3"
-                      label={{
-                        value: "Umiarkowany",
-                        position: "right",
-                        fill: "#cccc00",
-                      }}
+                      label={{ value: "Umiarkowany", position: "right", fill: "#cccc00" }}
                     />
                   )}
                   {marker.unhealthy_sensitive_limit !== null && (
@@ -245,11 +216,7 @@ const SensorModal = ({ marker, onClose }: Props) => {
                       y={marker.unhealthy_sensitive_limit}
                       stroke="#ff9900"
                       strokeDasharray="3 3"
-                      label={{
-                        value: "Wrażliwi",
-                        position: "right",
-                        fill: "#ff9900",
-                      }}
+                      label={{ value: "Wrażliwi", position: "right", fill: "#ff9900" }}
                     />
                   )}
                   {marker.unhealthy_limit !== null && (
@@ -257,11 +224,7 @@ const SensorModal = ({ marker, onClose }: Props) => {
                       y={marker.unhealthy_limit}
                       stroke="#ff3300"
                       strokeDasharray="3 3"
-                      label={{
-                        value: "Niezdrowy",
-                        position: "right",
-                        fill: "#ff3300",
-                      }}
+                      label={{ value: "Niezdrowy", position: "right", fill: "#ff3300" }}
                     />
                   )}
                   {marker.hazardous_limit !== null && (
@@ -269,11 +232,7 @@ const SensorModal = ({ marker, onClose }: Props) => {
                       y={marker.hazardous_limit}
                       stroke="#990000"
                       strokeDasharray="3 3"
-                      label={{
-                        value: "Niebezpieczny",
-                        position: "right",
-                        fill: "#990000",
-                      }}
+                      label={{ value: "Niebezpieczny", position: "right", fill: "#990000" }}
                     />
                   )}
 
@@ -286,11 +245,7 @@ const SensorModal = ({ marker, onClose }: Props) => {
                         r={6}
                         fill="#990000"
                         stroke="#990000"
-                        label={{
-                          value: "↑",
-                          position: "top",
-                          fill: "#990000",
-                        }}
+                        label={{ value: "↑", position: "top", fill: "#990000" }}
                       />
                     )}
 
@@ -307,44 +262,47 @@ const SensorModal = ({ marker, onClose }: Props) => {
             </div>
 
             {availableDates.length > 0 && (
-                <div className="date-slider-container">
-                  <div className="date-info">
-                    <label htmlFor="date-slider">Wybierz datę:</label>
-                    {(() => {
-                      const raw = availableDates[selectedDateIndex];
-                      const formatted = new Date(raw).toLocaleDateString("pl-PL", {
-                        day: "2-digit",
-                        month: "2-digit",
-                        year: "numeric",
-                        timeZone: 'UTC'
-                      });
-                      return <span className="selected-date"> {formatted}</span>;
-                    })()}
+              <div className="date-slider-container">
+                <div className="date-info">
+                  <label htmlFor="date-slider">Wybierz datę:</label>
+                  <span className="selected-date">
+                    {" "}
+                    {new Date(availableDates[selectedDateIndex]).toLocaleDateString("pl-PL", {
+                      day: "2-digit",
+                      month: "2-digit",
+                      year: "numeric",
+                      timeZone: "UTC",
+                    })}
+                  </span>
+                </div>
+
+                <input
+                  type="range"
+                  id="date-slider"
+                  min={0}
+                  max={availableDates.length - 1}
+                  step={1}
+                  value={selectedDateIndex}
+                  onChange={(e) => {
+                    const idx = Number(e.target.value);
+                    setSelectedDateIndex(idx);
+                    fetchDailyData(availableDates[idx]);
+                  }}
+                />
+
+                {dailyData && (
+                  <div className="daily-stats">
+                    <span>
+                      <strong>Minimum:</strong> {dailyData.min_value}
+                    </span>
+                    <span>
+                      <strong>Średnia:</strong> {dailyData.avg_value.toFixed(1)}
+                    </span>
+                    <span>
+                      <strong>Maksimum:</strong> {dailyData.max_value}
+                    </span>
                   </div>
-
-                  <input
-                      type="range"
-                      id="date-slider"
-                      min={0}
-                      max={availableDates.length - 1}
-                      step={1}
-                      value={selectedDateIndex}
-                      onChange={(e) => {
-                        const idx = Number(e.target.value);
-                        setSelectedDateIndex(idx);
-                        fetchDailyData(availableDates[idx]);
-                      }}
-                  />
-
-                  {dailyData && (
-                      <div className="daily-stats">
-                        <span><strong>Minimum:</strong> {dailyData.min_value}</span>
-                        <span>
-                        <strong>Średnia:</strong>{" "}{dailyData.avg_value.toFixed(1)}</span>
-                        <span><strong>Maksimum:</strong> {dailyData.max_value}</span>
-                      </div>
                 )}
-
               </div>
             )}
           </>
