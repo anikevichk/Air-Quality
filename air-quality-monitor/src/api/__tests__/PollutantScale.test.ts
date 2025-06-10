@@ -22,7 +22,6 @@ describe('PollutantScale API', () => {
     };
     mockedAxios.get.mockResolvedValue({ data: fakeData });
 
-    // podglądamy console.log, ale NIE oczekujemy wywołania
     const logSpy = jest.spyOn(console, 'log').mockImplementation();
 
     const result = await fetchAllThresholds();
@@ -30,7 +29,7 @@ describe('PollutantScale API', () => {
     expect(mockedAxios.get).toHaveBeenCalledWith(
       'http://localhost:3001/pollutants/all-thresholds'
     );
-    expect(logSpy).not.toHaveBeenCalled();      // nie ma już console.log
+    expect(logSpy).not.toHaveBeenCalled();
     expect(result).toEqual(fakeData);
 
     logSpy.mockRestore();
