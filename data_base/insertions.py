@@ -91,6 +91,11 @@ def insert_all_sensors(connection, stations):
                     sensor_id_external = sensor.get("id")
                     info = f"Miasto: {city}, Ulica: {street}, sensorId={sensor_id_external}"
 
+                    data = fetch_measurements(sensor_id_external)
+                    if not data or not data.get("values"):
+                        print(f"Sensor {sensor_id_external} — brak danych, pomijam.")
+                        continue
+
                     cursor.execute("""
                         INSERT INTO sensors (status, info, type_id, location_id)
                         VALUES (%s, %s, %s, %s)
@@ -105,7 +110,8 @@ def insert_all_sensors(connection, stations):
             print(f"Błąd przy stacji {station.get('id', '?')}: {e}")
             continue
 
-    print(f"Dodano łącznie {count} czujników")
+    print(f"Dodano łącznie {count} aktywnych czujników z danymi")
+
 
 def fetch_measurements(sensor_external_id):
     url = f"https://api.gios.gov.pl/pjp-api/rest/data/getData/{sensor_external_id}"
@@ -145,41 +151,42 @@ def check_threshold_and_insert_alert(cur, sensor_id, pollutant_id, timestamp, va
               f"unhealthy={unhealthy}, hazardous={hazardous}")
 
         if value <= good:
-            return  # всё в норме
+            return  # wszystko w normie, nie wysyłamy alertu
 
-        if value <= moderate:
+        # Dopasuj alert — tylko jeśli wartość >= limitu
+        if good < value <= moderate:
             level = "Moderate"
             threshold = moderate
-        elif value <= sens:
+        elif moderate < value <= sens:
             level = "Unhealthy for Sensitive Groups"
             threshold = sens
-        elif value <= unhealthy:
+        elif sens < value <= unhealthy:
             level = "Unhealthy"
             threshold = unhealthy
-        elif value <= hazardous:
+        elif unhealthy < value <= hazardous:
             level = "Very Unhealthy"
             threshold = hazardous
         else:
             level = "Hazardous"
-            threshold = value  # превышено сверх всех лимитов
+            threshold = value  # przekracza wszystko
 
-        cur.execute("""
-            INSERT INTO alerts (sensor_id, pollutant_id, timestamp, value, threshold, message)
-            VALUES (%s, %s, %s, %s, %s, %s)
-        """, (
-            sensor_id,
-            pollutant_id,
-            timestamp,
-            value,
-            threshold,
-            f"Exceeded {level} threshold ({threshold}) at sensor {sensor_id}"
-        ))
+        if value >= threshold:
+            cur.execute("""
+                INSERT INTO alerts (sensor_id, pollutant_id, timestamp, value, threshold, message)
+                VALUES (%s, %s, %s, %s, %s, %s)
+            """, (
+                sensor_id,
+                pollutant_id,
+                timestamp,
+                value,
+                threshold,
+                f"Exceeded {level} threshold ({threshold}) at sensor {sensor_id}"
+            ))
 
-        print(f"[ALERT] {level}: value={value}, threshold={threshold}")
+            print(f"[ALERT] {level}: value={value}, threshold={threshold}")
 
     except Exception as e:
         print(f"Błąd w check_threshold_and_insert_alert: {e}")
-
 
 
 def insert_measurements():
