@@ -1,6 +1,8 @@
 import { GoogleMap, Marker, useLoadScript } from "@react-google-maps/api";
 import { useEffect, useMemo, useState } from "react";
 import SensorModal from "./sensorWindow";
+import { getMarkers } from '../api/map';
+
 
 type SensorMarker = {
   sensor_id: number;
@@ -63,14 +65,10 @@ const GMap = () => {
 
   useEffect(() => {
     const fetchMarkers = async () => {
-      try {
-        const response = await fetch("http://localhost:3001/locations");
-        const data: SensorMarker[] = await response.json();
-        setMarkers(data);
-      } catch (error) {
-        console.error("Błąd ładowania punktów:", error);
-      }
+      const data = await getMarkers();
+      setMarkers(data);
     };
+
 
     fetchMarkers();
   }, []);
