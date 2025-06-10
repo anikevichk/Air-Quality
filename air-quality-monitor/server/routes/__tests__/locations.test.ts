@@ -1,13 +1,8 @@
-const client = { query: jest.fn(), release: jest.fn() };
-const mockConnect = jest.fn().mockResolvedValue(client);
-jest.mock('pg', () => ({
-  Pool: jest.fn(() => ({ connect: mockConnect })),
-}));
-jest.mock('dotenv', () => ({ config: jest.fn() }));
-
 import express, { Express } from 'express';
 import request from 'supertest';
 import router from '../locations';
+
+const { __client: client, __connect: mockConnect } = require('pg') as any;
 
 let app: Express;
 beforeAll(() => {
