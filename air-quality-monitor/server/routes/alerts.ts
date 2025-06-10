@@ -23,7 +23,7 @@ interface CityQuery {
 router.get(
     '/by-city',
     async (
-        req: Request<{}, {}, {}, CityQuery>,
+        req: Request<unknown, unknown, unknown, CityQuery>,
         res: Response<Alert[] | { error: string }>
     ): Promise<void> => {
         const { city } = req.query;
@@ -35,6 +35,7 @@ router.get(
 
         try {
             const query = `
+                -- dialect: postgresql
                 SELECT 
                     a.*, 
                     pt.full_name AS pollutant_name,

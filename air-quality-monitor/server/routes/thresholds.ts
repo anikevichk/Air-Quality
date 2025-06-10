@@ -9,6 +9,7 @@ router.get('/thresholds', async (req, res) => {
     try {
         const { code } = req.query;
         const query = `
+        -- dialect: postgresql
       SELECT pt.*, p.code 
       FROM pollutant_thresholds pt
       JOIN pollutant_types p ON pt.pollutant_id = p.type_id
@@ -25,13 +26,13 @@ router.get('/thresholds', async (req, res) => {
 router.get('/all-thresholds', async (_req, res) => {
     try {
         const query = `
+     -- dialect: postgresql
       SELECT pt.*, p.code 
       FROM pollutant_thresholds pt
       JOIN pollutant_types p ON pt.pollutant_id = p.type_id
     `;
         const result = await pool.query(query);
 
-        // Конвертуємо в об'єкт з кодом як ключем
         const thresholds = result.rows.reduce((acc, row) => {
             acc[row.code] = row;
             return acc;
