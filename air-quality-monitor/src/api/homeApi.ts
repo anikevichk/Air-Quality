@@ -7,7 +7,7 @@ export const fetchAirQuality = async () => {
         const response = await axios.get(`${API_BASE_URL}/air-quality`);
         return response.data;
     } catch (error) {
-        console.error("Помилка при отриманні якості повітря:", error);
+        console.error("Error fetching air quality:", error);
         throw error;
     }
 };
