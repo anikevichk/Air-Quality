@@ -7,7 +7,7 @@ export const fetchTeamInfo = async () => {
         const response = await axios.get(`${API_BASE_URL}/team`);
         return response.data;
     } catch (error) {
-        console.error("Помилка при отриманні інформації про команду:", error);
+        console.error("Error fetching information:", error);
         throw error;
     }
 };
