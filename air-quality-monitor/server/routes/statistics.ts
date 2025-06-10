@@ -1,12 +1,11 @@
-// routes/topCities.ts  (название файла произвольное)
 import { Router } from 'express';
 import { getPool }    from '../db';
 const router = Router();
 
-// здесь — '/', а не '/top-cities'
 router.get('/', async (req, res) => {
     const pollutant = (req.query.pollutant as string || 'PM10').toUpperCase();
     const sql = `
+    -- dialect: postgresql
     SELECT l.city,
            ROUND(AVG(da.avg_value)::numeric, 2) AS average
       FROM daily_aggregates da
@@ -28,15 +27,14 @@ router.get('/exceedance-heatmap', async (req, res) => {
     const days = Number(req.query.days) || 7;
 
     const sql = `
+        -- dialect: postgresql
         SELECT
-            ST_Y(loc.geom::geometry)                          AS lat,
-            ST_X(loc.geom::geometry)                          AS lon,
-            COUNT(*) FILTER (WHERE da.avg_value > th.moderate_limit) AS days_exceeded,
-            COUNT(*)                                            AS total_days,
-            ROUND(
-                    100.0 * COUNT(*) FILTER (WHERE da.avg_value > th.moderate_limit)
-        / COUNT(*)
-                , 2)                                                 AS pct_exceeded
+            ST_Y(loc.geom::geometry)                                    AS lat,
+            ST_X(loc.geom::geometry)                                    AS lon,
+            COUNT(*) FILTER (WHERE da.avg_value > th.moderate_limit)    AS days_exceeded,
+            COUNT(*)                                                    AS total_days,
+            ROUND(100.0 * COUNT(*) FILTER (WHERE da.avg_value > th.moderate_limit)
+        / COUNT(*), 2)                                                    AS pct_exceeded
         FROM daily_aggregates da
                  JOIN sensors s       ON s.sensor_id     = da.sensor_id
                  JOIN locations loc   ON loc.location_id = s.location_id

@@ -25,7 +25,7 @@ interface DateQuery {
 router.get(
     '/:sensor_id',
     async (
-        req: Request<SensorIdParam, {}, {}, DateQuery>,
+        req: Request<SensorIdParam, unknown, unknown, DateQuery>,
         res: Response<DailyAggregate[] | { date: string }[] | { error: string }>
     ): Promise<void> => {
         const { sensor_id } = req.params;
@@ -39,6 +39,7 @@ router.get(
         try {
             if (date) {
                 const query = `
+                    -- dialect: postgresql
                     SELECT 
                         aggregate_id, 
                         sensor_id, 
@@ -58,6 +59,7 @@ router.get(
                 res.json(rows);
             } else {
                 const query = `
+                    -- dialect: postgresql
                     SELECT DISTINCT date
                     FROM daily_aggregates
                     WHERE sensor_id = $1

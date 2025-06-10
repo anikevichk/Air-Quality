@@ -216,7 +216,7 @@ const SensorModal = ({ marker, onClose }: Props) => {
                       y={marker.unhealthy_sensitive_limit}
                       stroke="#ff9900"
                       strokeDasharray="3 3"
-                      label={{ value: "Wrażliwi", position: "right", fill: "#ff9900" }}
+                      label={{ value: "Wrażliwy", position: "right", fill: "#ff9900" }}
                     />
                   )}
                   {marker.unhealthy_limit !== null && (
@@ -276,19 +276,20 @@ const SensorModal = ({ marker, onClose }: Props) => {
                   </span>
                 </div>
 
-                <input
-                  type="range"
-                  id="date-slider"
-                  min={0}
-                  max={availableDates.length - 1}
-                  step={1}
-                  value={selectedDateIndex}
-                  onChange={(e) => {
-                    const idx = Number(e.target.value);
-                    setSelectedDateIndex(idx);
-                    fetchDailyData(availableDates[idx]);
-                  }}
-                />
+                  <input
+                      type="range"
+                      id="date-slider"
+                      min={0}
+                      max={availableDates.length - 1}
+                      step={1}
+                      value={selectedDateIndex}
+                      onChange={(e) => {
+                        const idx = Number(e.target.value);
+                        setSelectedDateIndex(idx);
+                        fetchDailyData(availableDates[idx]);
+                      }}
+                      className="max-w-sm"
+                  />
 
                 {dailyData && (
                   <div className="daily-stats">

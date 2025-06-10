@@ -1,10 +1,10 @@
-// routes/pollutants.ts
 import { Router } from 'express';
 import { getPool }   from '../db';
 const router = Router();
 
 router.get('/', async (_req, res) => {
     const sql = `
+        -- dialect: postgresql
         SELECT
             code,
             full_name AS name

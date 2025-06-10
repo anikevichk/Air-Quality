@@ -18,17 +18,16 @@ interface Pollutant {
   description: string;
 }
 
-// lista czujników (wszystkie, niezależnie od statusu)
 router.get(
   '/sensors',
   async (
-    req: Request<{}, {}, {}, { info?: string }>,
+    req: Request<unknown, unknown, unknown, { info?: string }>,
     res: Response<Sensor[] | { error: string }>
   ): Promise<void> => {
     const { info } = req.query;
     try {
       let query = 'SELECT * FROM sensors';
-      let params: any[] = [];
+      let params: string[] = [];
       if (info) {
         query += ' WHERE LOWER(info) LIKE LOWER($1)';
         params.push(`%${info}%`);
@@ -42,11 +41,10 @@ router.get(
   }
 );
 
-// zmiana statusu czujnika
 router.patch(
   '/sensors/:sensor_id',
   async (
-    req: Request<{ sensor_id: string }, {}, { status: string }>,
+    req: Request<{ sensor_id: string }, unknown, { status: string }>,
     res: Response<{ message: string } | { error: string }>
   ): Promise<void> => {
     const { sensor_id } = req.params;
@@ -70,11 +68,10 @@ router.patch(
   }
 );
 
-// dodanie nowego typu zanieczyszczenia
 router.post(
   '/pollutants',
   async (
-    req: Request<{}, {}, Pollutant>,
+    req: Request<unknown, unknown, Pollutant>,
     res: Response<{ message: string } | { error: string }>
   ): Promise<void> => {
     const { code, full_name, description } = req.body;
@@ -97,11 +94,10 @@ router.post(
   }
 );
 
-// usuń typ zanieczyszczenia
 router.delete(
   '/pollutants/:code',
   async (
-    req: Request<{ code: string }, {}, {}, {}>,
+    req: Request<{ code: string }, unknown, unknown, unknown>,
     res: Response<{ message: string } | { error: string }>
   ): Promise<void> => {
     const { code } = req.params;
@@ -116,7 +112,7 @@ router.delete(
         res.json({ message: 'Typ zanieczyszczenia został usunięty.' });
       }
     } catch (error) {
-      console.error('Błąd podczas usuwania typu:', error);
+      console.error('Error adding pollutant:', error);
       res.status(500).json({ error: 'Internal server error' });
     }
   }

@@ -1,26 +1,14 @@
 import { Router } from "express"
-import { Pool } from "pg"
-import dotenv from "dotenv"
-import path from "path"
+import { getPool } from '../db';
 
 const router = Router()
-
-dotenv.config({
-    path: path.resolve(__dirname, "../../.env.local")
-})
-
-const pool = new Pool({
-    database: process.env.DB_NAME,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    host: process.env.DB_HOST,
-    port: parseInt(process.env.DB_PORT as string, 10)
-})
+const pool = getPool();
 
 router.get("/", async (_, res) => {
     const client = await pool.connect()
     try {
         const result = await client.query(`
+            -- dialect: postgresql
             SELECT
                 s.sensor_id,
                 l.city,
@@ -50,8 +38,8 @@ router.get("/", async (_, res) => {
 
         res.json(result.rows)
     } catch (err) {
-        console.error("Ошибка при получении координат:", err)
-        res.status(500).json({ error: "Ошибка при загрузке данных" })
+        console.error("Error getting coordinates:", err)
+        res.status(500).json({ error: "Error loading data" })
     } finally {
         client.release()
     }
