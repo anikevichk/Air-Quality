@@ -10,6 +10,9 @@ import {
   ReferenceLine,
   ReferenceDot,
 } from "recharts";
+import { fetchMeasurementsAndAggregates } from '../api/sensorsWindow';
+import { getDailyAggregate } from '../api/sensorsWindow';
+
 
 type SensorMarker = {
   sensor_id: number;
@@ -44,8 +47,6 @@ type Props = {
   onClose: () => void;
 };
 
-const API_BASE_URL = "http://localhost:3001";
-
 const SensorModal = ({ marker, onClose }: Props) => {
   const [measurements, setMeasurements] = useState<Measurement[]>([]);
   const [loading, setLoading] = useState(true);
@@ -55,39 +56,24 @@ const SensorModal = ({ marker, onClose }: Props) => {
 
   useEffect(() => {
     if (!marker.sensor_id) return;
+      const fetchData = async () => {
+          try {
+              setLoading(true);
+              const { measurements, availableDates, selectedDateIndex } =
+                  await fetchMeasurementsAndAggregates(marker.sensor_id);
 
-    const fetchData = async () => {
-      try {
-        setLoading(true);
+              setMeasurements(measurements);
+              setAvailableDates(availableDates);
+              setSelectedDateIndex(selectedDateIndex);
+              setLoading(false);
+          } catch (error) {
+              console.error(error);
+              setLoading(false);
+          }
+      };
 
-        // Fetch measurements
-        const measResponse = await fetch(`${API_BASE_URL}/measurements/${marker.sensor_id}`);
-        const meas: Measurement[] = await measResponse.json();
-        setMeasurements(meas);
-        setLoading(false);
 
-        // Extract dates from measurements
-        const measDates = Array.from(new Set(meas.map((m) => m.timestamp.slice(0, 10))));
-
-        // Fetch aggregates
-        const aggResponse = await fetch(`${API_BASE_URL}/aggregates/${marker.sensor_id}`);
-        const agg: DailyAggregate[] = await aggResponse.json();
-        const aggDates = agg.map((a) => a.date.slice(0, 10));
-
-        // Combine and sort dates
-        const allDates = Array.from(new Set([...aggDates, ...measDates])).sort(
-          (a, b) => new Date(a).getTime() - new Date(b).getTime()
-        );
-
-        const dates = allDates.slice(1);
-        setAvailableDates(dates);
-        setSelectedDateIndex(dates.length - 1);
-      } catch (error) {
-        console.error(error);
-      }
-    };
-
-    fetchData();
+      fetchData();
   }, [marker.sensor_id]);
 
   useEffect(() => {
@@ -96,16 +82,12 @@ const SensorModal = ({ marker, onClose }: Props) => {
     }
   }, [availableDates, selectedDateIndex]);
 
+
   const fetchDailyData = async (date: string) => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/aggregates/${marker.sensor_id}?date=${date}`);
-      const data: DailyAggregate[] | DailyAggregate = await response.json();
-      const record = Array.isArray(data) ? data[0] : data;
-      setDailyData(record && record.avg_value != null ? record : null);
-    } catch (error) {
-      console.error(error);
-    }
+    const record = await getDailyAggregate(marker.sensor_id, date);
+    setDailyData(record);
   };
+
 
   const chartData = measurements
     .slice()
