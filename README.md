@@ -95,5 +95,5 @@ Testy jednostkowe tras REST API, zapewniające poprawną odpowiedź serwera na z
 [Dokumentacja analityczno-projektowa](docs/Dokumentacja_analityczno_projektowa_zespól20.pdf)  
 Zawiera modele danych, diagramy, opisy funkcjonalności oraz strukturę systemu.
 ## Opracowanie dokumentacji użytkowej aplikacji
-[Dokumentacja użytkowej aplikacji](docs/Dokumentacja_użytkowej_aplikacji_zespół2data_base)  
+[Dokumentacja użytkowej aplikacji](docs/Dokumentacja_użytkowej_aplikacji_zespół20.pdf)  
 Podręcznik użytkownika prezentujący sposób korzystania z aplikacji — interfejs, funkcje i instrukcje.
