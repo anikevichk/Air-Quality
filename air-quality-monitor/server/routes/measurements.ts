@@ -32,8 +32,8 @@ router.get("/", async (_, res) => {
         `)
         res.json(result.rows)
     } catch (err) {
-        console.error("Błąd podczas pobierania ostatnich pomiarów:", err)
-        res.status(500).json({ error: "Błąd serwera" })
+        console.error("Error occurred while loading data :", err)
+        res.status(500).json({ error: "Server error" })
     } finally {
         client.release()
     }
@@ -55,8 +55,8 @@ router.get("/:sensorId", async (req, res) => {
         )
         res.json(result.rows)
     } catch (err) {
-        console.error("Błąd podczas pobierania ostatnich pomiarów:", err)
-        res.status(500).json({ error: "Błąd serwera" })
+        console.error("Error occurred while loading data :", err)
+        res.status(500).json({ error: "Server error" })
     } finally {
         client.release()
     }
