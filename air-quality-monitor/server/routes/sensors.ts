@@ -74,7 +74,7 @@ router.get(
                 SELECT
                     cs.info,
                     cs.status,
-                    'Multiple' AS pollutant_type, -- Оскільки ми агрегуємо різні типи
+                    'Multiple' AS pollutant_type, 
                     cs.city,
                     cs.street,
                     cs.coordinates,

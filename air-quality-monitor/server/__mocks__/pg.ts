@@ -1,13 +1,15 @@
-const client = {
+const mClient = {
   query: jest.fn(),
   release: jest.fn(),
 };
+
+const mPool = {
+  connect: jest.fn().mockResolvedValue(mClient),
+  on: jest.fn(),
+};
+
 module.exports = {
-  Pool: class {
-    constructor() {
-    }
-    connect() {
-      return Promise.resolve(client);
-    }
-  },
+  Pool: jest.fn(() => mPool),
+  __client: mClient,
+  __connect: mPool.connect,
 };
