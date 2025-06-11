@@ -11,9 +11,9 @@ load_dotenv(BASE_DIR / ".env.local")
 
 def _conn():
     return psycopg2.connect(
-        dbname=os.getenv("DB_NAME"),
-        user=os.getenv("DB_USER"),
-        password=os.getenv("DB_PASSWORD"),
+        dbname=os.getenv("DB_NAME","air_quality"),
+        user=os.getenv("DB_USER","mivashch"),
+        password=os.getenv("DB_PASSWORD","Athlone360"),
         host=os.getenv("DB_HOST", "localhost"),
         port=os.getenv("DB_PORT", 5432),
     )
@@ -23,16 +23,17 @@ def ddl_db():
     conn = _conn()
     conn.autocommit = True
     with conn.cursor() as cur:
-        cur.execute("DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;")
+        # cur.execute("DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;")
+        pass
     conn.autocommit = False
 
-    with open(BASE_DIR / "create_tables.sql", encoding="utf-8") as ddl:
-        with conn.cursor() as cur:
-            cur.execute(ddl.read())
-
-    with open(BASE_DIR / "triggers_functions.sql", encoding="utf-8") as ddl:
-        with conn.cursor() as cur:
-            cur.execute(ddl.read())
+    # with open(BASE_DIR / "create_tables.sql", encoding="utf-8") as ddl:
+    #     with conn.cursor() as cur:
+    #         cur.execute(ddl.read())
+    #
+    # with open(BASE_DIR / "triggers_functions.sql", encoding="utf-8") as ddl:
+    #     with conn.cursor() as cur:
+    #         cur.execute(ddl.read())
 
     yield conn
     conn.rollback()

@@ -1,4 +1,6 @@
 CREATE EXTENSION IF NOT EXISTS unaccent;
+CREATE EXTENSION IF NOT EXISTS postgis;
+
 CREATE OR REPLACE FUNCTION fill_measurement_denorm()
     RETURNS trigger AS $$
 DECLARE
